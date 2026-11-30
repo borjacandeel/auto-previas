@@ -2370,3 +2370,4 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 - `src/ui/player.py`: el error real de importar Qt Multimedia y el de crear `QMediaPlayer` se anotan en `startup.log`; `self._player` empieza en `None` y todos los métodos comprueban que exista (antes, si `QMediaPlayer()` fallaba, `load_file` daba `AttributeError`); aviso nuevo y claro (ES/EN). `fx_audition` captura cualquier excepción al importar.
 - Tests: `test_winguard` (sin `NO_MEDIA`, versión nueva = arranque limpio). 498 OK; selftests plus/basic/demo OK.
 
+- **v6.7.1 PUBLICADA (run 105, 2026-11-30):** 12 instaladores + SHA256SUMS + 2 PDF.
