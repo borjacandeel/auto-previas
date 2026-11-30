@@ -236,7 +236,8 @@ EN = {
     "Avanzar 10s (Flecha Derecha: +5s)": "Forward 10s (Right Arrow: +5s)",
     "Modo Bucle continuo (Loop infinito)": "Continuous loop mode (infinite loop)",
     "Volumen": "Volume",
-    "⚠ PySide6.QtMultimedia no está disponible en este entorno.": "⚠ PySide6.QtMultimedia is not available in this environment.",
+    "⚠ No se puede reproducir audio en este equipo. Reinstala AutoPrevias; si sigue, escribe a radicalrecordsvlc@gmail.com.":
+        "⚠ Audio can't be played on this computer. Reinstall AutoPrevias; if it persists, write to radicalrecordsvlc@gmail.com.",
     "Bucle activo: se reproducirá continuamente (Click para desactivar)": "Loop on: plays continuously (click to turn off)",
     "Inicio": "Start",
     "Arrastra las líneas 🟩 verdes (inicio) y 🟥 rojas (fin) para ajustar los cortes": "Drag the 🟩 green (start) and 🟥 red (end) lines to adjust the cuts",

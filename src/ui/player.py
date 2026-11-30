@@ -25,11 +25,18 @@ from PySide6.QtWidgets import (
     QPushButton, QSlider,
 )
 
+MEDIA_ERROR = ""
 try:
     from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-    HAS_MEDIA = os.environ.get("AUTOPREVIAS_NO_MEDIA") != "1"   # modo seguro de Windows (src/winguard.py)
-except ImportError:
+    HAS_MEDIA = os.environ.get("AUTOPREVIAS_NO_MEDIA") != "1"   # solo si se fuerza a mano (pruebas)
+except Exception as _e:                                         # ImportError o fallo al cargar las DLL de Qt Multimedia
     HAS_MEDIA = False
+    MEDIA_ERROR = f"{type(_e).__name__}: {_e}"
+    try:
+        from src.main import _log_startup
+        _log_startup(f"Qt Multimedia no disponible: {MEDIA_ERROR}")
+    except Exception:
+        pass
 
 # ── Paleta estética Rack Synth ────────────────────────────────────────────────
 _BG2      = "#121419"
@@ -225,6 +232,8 @@ class PlayerWidget(QWidget):
         self._dur_ms       = 0
         self._autoplay     = False
         self._loop_enabled = False
+        self._player = None                # se crea en _setup_player (None si Qt Multimedia no arranca)
+        self._audio_out = None
 
         # Datos para el medidor VU estéreo
         self._vu_cache: dict[str, tuple[np.ndarray, np.ndarray]] = {}
@@ -436,7 +445,8 @@ class PlayerWidget(QWidget):
         root.addLayout(ctrl_row)
 
         if not HAS_MEDIA:
-            warn = QLabel("⚠ PySide6.QtMultimedia no está disponible en este entorno.")
+            warn = QLabel("⚠ No se puede reproducir audio en este equipo. Reinstala AutoPrevias; si sigue, escribe a radicalrecordsvlc@gmail.com.")
+            warn.setWordWrap(True)
             warn.setAlignment(Qt.AlignCenter)
             warn.setStyleSheet(f"color: {_WARN}; font-size: 10px; background: transparent; border: none;")
             root.addWidget(warn)
@@ -556,9 +566,14 @@ class PlayerWidget(QWidget):
             self._player.playbackStateChanged.connect(self._on_state)
             self._player.mediaStatusChanged.connect(self._on_media_status)
             self._player.errorOccurred.connect(self._on_error)
-        except Exception:
+        except Exception as e:
             self._audio_out = None
             self._player = None
+            try:
+                from src.main import _log_startup
+                _log_startup(f"No se pudo crear el reproductor de audio: {type(e).__name__}: {e}")
+            except Exception:
+                pass
 
         # Timer de refresco para el medidor VU (30 FPS)
         self._vu_timer = QTimer(self)
@@ -596,7 +611,7 @@ class PlayerWidget(QWidget):
 
     def load_file(self, path: str, autoplay: bool = False):
         """Carga un archivo en QMediaPlayer."""
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         resolved = Path(path).resolve()
         if not resolved.exists():
@@ -636,7 +651,7 @@ class PlayerWidget(QWidget):
 
     def toggle_play(self):
         """Alterna play/pause. Si estaba al final, recomienza desde 0."""
-        if not HAS_MEDIA or not self._current_path:
+        if not HAS_MEDIA or self._player is None or not self._current_path:
             return
 
         # Si llegó al final, volver al inicio
@@ -651,7 +666,7 @@ class PlayerWidget(QWidget):
 
     def release(self):
         """Suelta el archivo cargado (en Windows un archivo abierto por el reproductor no se puede borrar)."""
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         try:
             self._player.stop()
@@ -669,7 +684,7 @@ class PlayerWidget(QWidget):
 
     def stop(self):
         """Detiene y vuelve al inicio."""
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         self._player.stop()
         self._slider.setValue(0)
@@ -679,7 +694,7 @@ class PlayerWidget(QWidget):
 
     def seek(self, time_sec: float):
         """Seek solicitado externamente (por ejemplo al hacer clic en la waveform)."""
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         ms = int(time_sec * 1000)
         if self._dur_ms > 0:
@@ -695,7 +710,7 @@ class PlayerWidget(QWidget):
     def play_from(self, time_sec: float):
         """Reproduce desde `time_sec`. Si el archivo aún se está cargando (Windows ignora el salto mientras carga),
         el salto y el «play» se aplican en cuanto el medio está listo."""
-        if not HAS_MEDIA or not self._current_path:
+        if not HAS_MEDIA or self._player is None or not self._current_path:
             return
         MS = QMediaPlayer.MediaStatus
         st = self._player.mediaStatus()
@@ -712,7 +727,7 @@ class PlayerWidget(QWidget):
             self._autoplay = True
 
     def is_playing(self) -> bool:
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return False
         return self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
 
@@ -790,7 +805,7 @@ class PlayerWidget(QWidget):
                 self._set_status("⏹ Detenido", _TEXT_DIM)
 
     def _on_vu_tick(self):
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         is_playing = (self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState)
         if is_playing:
@@ -947,7 +962,7 @@ class PlayerWidget(QWidget):
                 self._btn_mute.setText("🔊")
 
     def toggle_mute(self):
-        if not HAS_MEDIA:
+        if not HAS_MEDIA or getattr(self, "_player", None) is None:
             return
         is_muted = self._audio_out.isMuted()
         self._audio_out.setMuted(not is_muted)

@@ -4,7 +4,10 @@ Si la app se cierra de golpe al abrirse (cierre nativo de Qt Multimedia, control
 arranque lo detecta (el arranque anterior se quedó «pendiente») y prueba otra configuración:
 
 1.er cierre  → cambia el motor de audio de Qt (WMF «windows» → «ffmpeg»).
-2.º cierre   → modo seguro: sin animaciones y sin reproductor nativo (la app funciona; la escucha queda desactivada).
+2.º cierre   → modo seguro: sin animaciones (el reproductor SIEMPRE se mantiene: sin él la app no sirve).
+
+v6.7.1: el estado se reinicia en cada versión nueva (una actualización cierra la app y antes contaba como «cierre») y el
+arranque se da por bueno a los 15 s de tener la ventana abierta, no solo al salir.
 
 Cuando la ventana lleva unos segundos abierta sin problemas, se marca el arranque como correcto.
 Todo queda anotado en el registro de arranque.
@@ -69,16 +72,28 @@ def decide(state: dict) -> dict:
     }
 
 
-def prepare(path: Path | None = None, log=None, env=None) -> dict:
+def _app_version() -> str:
+    try:
+        from src.__version__ import __version__
+        return str(__version__)
+    except Exception:
+        return ""
+
+
+def prepare(path: Path | None = None, log=None, env=None, version: str | None = None) -> dict:
     """Llamar ANTES de importar Qt Multimedia. Aplica el motor de audio y, si hace falta, el modo seguro."""
     env = os.environ if env is None else env
     path = path or state_path()
-    cfg = decide(_read(path))
+    version = _app_version() if version is None else version
+    state = _read(path)
+    if state.get("version") != version:          # versión nueva: se olvida lo anterior (actualizar no es un cierre)
+        state = {}
+    cfg = decide(state)
+    cfg["version"] = version
     if "QT_MEDIA_BACKEND" not in env:
         env["QT_MEDIA_BACKEND"] = cfg["backend"]
     if cfg["safe_mode"]:
-        env["AUTOPREVIAS_NO_ANIM"] = "1"
-        env["AUTOPREVIAS_NO_MEDIA"] = "1"
+        env["AUTOPREVIAS_NO_ANIM"] = "1"          # nunca se apaga el reproductor: la app sin audio no sirve
     _write(path, cfg)
     if log:
         try:

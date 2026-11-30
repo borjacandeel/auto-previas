@@ -3,6 +3,12 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.7.1] - 2026-11-30
+
+### Corregido
+- **Windows: el reproductor se quedaba sin sonido** con el aviso «QtMultimedia no está disponible». Lo provocaba el arranque seguro: al actualizar la app (que se cierra sola) contaba como si se hubiera cerrado de golpe y, a la segunda vez, apagaba el reproductor. Ahora el reproductor no se apaga nunca, cada versión nueva empieza de cero y el arranque se da por bueno a los pocos segundos de abrir la ventana.
+- Si en algún equipo el audio no pudiera arrancar de verdad, la app ya no se puede quedar colgada al pulsar play: avisa con un mensaje claro y deja la causa anotada en el registro de arranque.
+
 ## [6.7.0] - 2026-11-26
 
 ### Añadido

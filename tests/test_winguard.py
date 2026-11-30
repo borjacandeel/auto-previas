@@ -21,7 +21,8 @@ def test_cierres_seguidos_cambian_de_motor_y_luego_modo_seguro(tmp_path):
     assert env["QT_MEDIA_BACKEND"] == "ffmpeg" and not c["safe_mode"]
     env = {}
     c = W.prepare(f, env=env)                        # 2.º cierre: modo seguro
-    assert c["safe_mode"] and env["AUTOPREVIAS_NO_MEDIA"] == "1" and env["AUTOPREVIAS_NO_ANIM"] == "1"
+    assert c["safe_mode"] and env["AUTOPREVIAS_NO_ANIM"] == "1"
+    assert "AUTOPREVIAS_NO_MEDIA" not in env                  # v6.7.1: el reproductor nunca se apaga
     W.mark_ok(f)
     c = W.prepare(f, env={})
     assert c["safe_mode"]                            # lo que funciona se conserva
@@ -48,3 +49,15 @@ def test_estado_corrupto_no_rompe(tmp_path):
     f = tmp_path / "s.json"
     f.write_text("{no es json", encoding="utf-8")
     assert W.prepare(f, env={})["backend"] == "windows"
+
+
+def test_version_nueva_olvida_los_cierres_anteriores(tmp_path):
+    f = tmp_path / "s.json"
+    W.prepare(f, env={}, version="1.0")
+    W.prepare(f, env={}, version="1.0")
+    c = W.prepare(f, env={}, version="1.0")
+    assert c["safe_mode"]
+    env = {}
+    c = W.prepare(f, env=env, version="1.1")             # tras actualizar, arranque limpio
+    assert not c["safe_mode"] and env["QT_MEDIA_BACKEND"] == "windows"
+

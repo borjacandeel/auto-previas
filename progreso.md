@@ -2359,7 +2359,14 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 
 - **v6.7.0 PUBLICADA (run 104, 2026-11-26):** 12 instaladores + SHA256SUMS + 2 PDF. Windows Demo falló una vez por un cierre nativo de Qt en `test_modo_estudio_en_basic_solo_ofrece_cortes_y_video` (runner sin audio); pasó al reintentar.
 
-## PENDIENTE (2026-11-26, solo anotado): en Windows el reproductor dice «PySide6.QtMultimedia no está disponible en este entorno»
+## HECHO en v6.7.1 (sesión 86): en Windows el reproductor decía «PySide6.QtMultimedia no está disponible en este entorno»
 - Captura del usuario (v6.6/6.7, Windows): paso ② con la onda y los cortes bien, pero el reproductor sin audio y ese aviso.
 - Causas posibles a revisar: (1) el arranque seguro (`src/winguard.py`) entró en **modo seguro** tras 2 cierres seguidos y puso `AUTOPREVIAS_NO_MEDIA=1` (el aviso sale de `HAS_MEDIA=False` en `src/ui/player.py`); el modo seguro es «pegajoso» y no hay forma de salir; (2) faltan DLL/plugins de Qt Multimedia en el instalador (import fallido).
 - Para diagnosticar: pedir `%LOCALAPPDATA%\AutoPrevias\startup_state.json`, `startup.log` y `crash.log`. Ideas de arreglo: mensaje claro cuando es modo seguro + botón para reintentar con audio; que el modo seguro caduque tras N arranques correctos; comprobar en CI que `PySide6/qt-plugins/multimedia` y `QtMultimedia*.dll` están en el bundle.
+
+## Sesión 86 — v6.7.1: sonido en Windows (2026-11-30)
+- Causa más probable del «PySide6.QtMultimedia no está disponible»: el modo seguro de `winguard` (v6.5.0) ponía `AUTOPREVIAS_NO_MEDIA=1`. El arranque solo se marcaba como bueno al salir (`atexit`); cerrar la app para actualizar o matarla contaba como «cierre de golpe» y a la segunda se entraba en modo seguro sin audio, para siempre.
+- Arreglo (`src/winguard.py`): el modo seguro ya NO apaga el reproductor (solo animaciones); el estado guarda la versión y se reinicia en cada versión nueva (rescata a quien ya estaba atascado); `launch()` marca el arranque como bueno a los 15 s con la ventana abierta (además de `atexit`).
+- `src/ui/player.py`: el error real de importar Qt Multimedia y el de crear `QMediaPlayer` se anotan en `startup.log`; `self._player` empieza en `None` y todos los métodos comprueban que exista (antes, si `QMediaPlayer()` fallaba, `load_file` daba `AttributeError`); aviso nuevo y claro (ES/EN). `fx_audition` captura cualquier excepción al importar.
+- Tests: `test_winguard` (sin `NO_MEDIA`, versión nueva = arranque limpio). 498 OK; selftests plus/basic/demo OK.
+

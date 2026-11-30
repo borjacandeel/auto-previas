@@ -6854,6 +6854,12 @@ def launch(initial_file: str = ""):
     win.show()
     QTimer.singleShot(80, splash.close)
     QTimer.singleShot(1200, win.maybe_start_onboarding)      # bienvenida: solo en instalaciones nuevas
+    if sys.platform == "win32":            # arranque bueno: la ventana lleva 15 s abierta (src/winguard.py)
+        try:
+            from src import winguard as _wg
+            QTimer.singleShot(15000, lambda: _wg.mark_ok(None, _log_startup))
+        except Exception:
+            pass
     try:                                   # si al instalador le faltara FFmpeg, se descarga solo en segundo plano
         from src import ffmpeg_fetch
         ffmpeg_fetch.prefetch_in_background()
