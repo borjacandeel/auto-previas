@@ -47,6 +47,10 @@ def test_installer_asset_name():
     assert installer_asset_name("plus", "win32", "AMD64") == "AutoPrevias-Plus-Windows-x64-Setup.exe"
     assert installer_asset_name("", "win32", "AMD64") == "AutoPrevias-Basic-Windows-x64-Setup.exe"
     assert installer_asset_name("plus", "linux", "x86_64") is None
+    # v6.7.2: la Demo se actualiza con el instalador de la Demo (antes bajaba el de Basic)
+    assert installer_asset_name("demo", "win32", "AMD64") == "AutoPrevias-Demo-Windows-x64-Setup.exe"
+    assert installer_asset_name("demo", "darwin", "arm64") == "AutoPrevias-Demo-macOS-arm64.dmg"
+    assert installer_asset_name("Basic", "win32", "AMD64") == "AutoPrevias-Basic-Windows-x64-Setup.exe"
 
 
 def test_parse_sha256sums_y_sha256_file(tmp_path):

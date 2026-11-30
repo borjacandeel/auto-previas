@@ -3,6 +3,11 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.7.2] - 2026-11-30
+
+### Corregido
+- **AutoPrevias Demo se actualizaba con el instalador de Basic.** Ahora cada edición se actualiza solo con el suyo: la Demo con el de la Demo, Basic con el de Basic y Plus con el de Plus.
+
 ## [6.7.1] - 2026-11-30
 
 ### Corregido

@@ -6364,7 +6364,12 @@ class MainWindow(QMainWindow):
             from src.ui.update_dialog import UpdateDialog
             from src.config import get_edition
             from src.__version__ import __version__
-            UpdateDialog(info, __version__, get_edition(), parent=self).exec()
+            try:                                   # la edición horneada en el instalador manda (Demo, Basic o Plus)
+                from src.config import _get_baked_edition
+                _ed = _get_baked_edition() or get_edition()
+            except Exception:
+                _ed = get_edition()
+            UpdateDialog(info, __version__, _ed, parent=self).exec()
         except Exception:
             pass
         finally:

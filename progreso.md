@@ -2375,3 +2375,9 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 ## PENDIENTE (2026-11-30, elegido por el usuario, NO aplicar hasta que lo pida): estética «Carbón Neón»
 - De las 3 propuestas de estética (capturas hechas con un tema temporal, sin tocar el código), el usuario eligió la **1 · Carbón Neón**: fondos negro puro, **bordes con tono rojo oscuro** (las líneas grises pasan a rojo muy oscuro) y **bordes MÁS redondeados en botones, tarjetas y todo** (radio ×1,6). Mismos colores de Radical (acento carmesí), sin mover botones ni funciones.
 - Cómo se hizo la maqueta: un `Theme` con anclas de grises negras (0.000 #000000 … 0.100 #1b1b20, 0.135 #3a121a, 0.150 #4a1520, 0.180 #5a1a27, 0.250 #3f3f48 …) y multiplicando `border-radius` ×1.6 en `themes.transform_css`. Para aplicarlo de verdad: hacerlo el aspecto por defecto (o tema «Carbón Neón» en ⚙) y revisar que los bordes rojos no se confundan con los estados «seleccionado».
+
+## Sesión 87 — v6.7.2: la Demo se actualizaba con el instalador de Basic (2026-11-30, BUG IMPORTANTE)
+- Causa: `updater_core.installer_asset_name()` solo distinguía Plus; cualquier otra edición (incluida `demo`) pedía `AutoPrevias-Basic-*`. Al actualizar, un usuario de la Demo descargaba e instalaba Basic.
+- Arreglo: mapa `{"plus": "Plus", "demo": "Demo"}` (por defecto Basic) y `MainWindow` pasa al `UpdateDialog` la edición HORNEADA (`_get_baked_edition()`, y si no hay, `get_edition()`). Tests en `test_updater_core` y comprobación en el selftest.
+- Usuarios de la Demo que ya instalaron Basic por error: tendrán Basic sin licencia (les pedirá clave). Pueden reinstalar la Demo desde su enlace.
+

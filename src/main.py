@@ -227,6 +227,8 @@ def run_selftest() -> int:
         from src.ui import update_dialog as _upd_dlg, activate as _act
         assert _upc.is_newer("2.10.0", "2.9.9") and not _upc.is_newer("2.9.7", "2.9.7")
         assert _upc.installer_asset_name("plus", "darwin", "arm64") == "AutoPrevias-Plus-macOS-arm64.dmg"
+        assert _upc.installer_asset_name("demo", "win32", "AMD64") == "AutoPrevias-Demo-Windows-x64-Setup.exe"
+        assert _upc.installer_asset_name("demo", "darwin", "arm64") == "AutoPrevias-Demo-macOS-arm64.dmg"
         print("  ✓ Actualizador y diálogo de activación empaquetados")
 
         # Construir widgets reales: detecta crashes del binario compilado (p. ej. pyqtgraph)

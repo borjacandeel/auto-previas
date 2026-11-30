@@ -61,7 +61,8 @@ def installer_asset_name(edition: str, plat: str | None = None, machine: str | N
     """Nombre estable del instalador de la Release para esta plataforma y edición."""
     plat = plat or sys.platform
     machine = (machine or platform.machine()).lower()
-    ed = "Plus" if (edition or "").lower() == "plus" else "Basic"
+    # Cada edición se actualiza SOLO con su propio instalador (v6.7.2: antes la Demo bajaba el de Basic)
+    ed = {"plus": "Plus", "demo": "Demo"}.get((edition or "").strip().lower(), "Basic")
     if plat == "darwin":
         # Solo se publican builds Apple Silicon
         return f"AutoPrevias-{ed}-macOS-arm64.dmg" if machine in ("arm64", "aarch64") else None
