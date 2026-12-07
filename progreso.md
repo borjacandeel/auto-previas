@@ -2385,3 +2385,4 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 ### Sesión 87 (cont.) — CI de v6.7.2 falló en Demo (2026-12-07)
 - Run 46480787432: fallo en `tests/test_bugs_plataforma.py::test_wav_con_cabecera_truncada_si_se_repara` (Mac y Windows Demo). Causa: test con ruido aleatorio sin semilla; ~2 % de veces los 4 bytes de audio tras el tamaño declarado son ASCII y `repair_wav_header_if_needed` los tomaba por un chunk sano.
 - Arreglo: `src/engine/audio_io.py` solo acepta el «chunk siguiente» si su tamaño cabe en el archivo; test con semilla fija + test nuevo `test_wav_truncado_con_audio_que_parece_ascii_se_repara`. Tag v6.7.2 nunca llegó a publicarse → se relanza el CI con v6.7.2. Tests: 499 passed.
+- **v6.7.2 PUBLICADA (run 107, intento 2)**: 15 archivos en la Release (Windows Basic/Plus se reintentaron por un cierre nativo de Qt en tests de UI).
