@@ -41,7 +41,8 @@ def test_wav_sano_con_chunks_grandes_no_se_reescribe(tmp_path):
 def test_wav_con_cabecera_truncada_si_se_repara(tmp_path):
     from src.engine.audio_io import repair_wav_header_if_needed
     f = tmp_path / "roto.wav"
-    sf.write(str(f), np.random.uniform(-0.5, 0.5, (44100, 2)).astype("float32"), 44100, subtype="PCM_16")
+    sf.write(str(f), np.random.default_rng(7).uniform(-0.5, 0.5, (44100, 2)).astype("float32"), 44100,
+             subtype="PCM_16")
     raw = bytearray(f.read_bytes())
     pos = raw.find(b"data")
     raw[pos + 4:pos + 8] = struct.pack("<I", 1000)           # tamaño declarado absurdamente pequeño
@@ -123,3 +124,17 @@ def test_tema_se_reinicia_con_open_en_mac(monkeypatch):
     monkeypatch.setattr(sys, "executable", "/Applications/AutoPrevias.app/Contents/MacOS/AutoPrevias")
     assert themes.restart_application() is True
     assert llamadas[0] == ["open", "-n", "/Applications/AutoPrevias.app"]
+
+
+def test_wav_truncado_con_audio_que_parece_ascii_se_repara(tmp_path):
+    """El audio justo tras el tamaño declarado puede «parecer» un nombre de chunk: no debe engañar al reparador."""
+    from src.engine.audio_io import repair_wav_header_if_needed
+    f = tmp_path / "roto2.wav"
+    sf.write(str(f), np.zeros((44100, 2), dtype="float32"), 44100, subtype="PCM_16")
+    raw = bytearray(f.read_bytes())
+    pos = raw.find(b"data")
+    raw[pos + 4:pos + 8] = struct.pack("<I", 1000)
+    start = pos + 8 + 1000
+    raw[start:start + 8] = b"Ab9z" + struct.pack("<I", 0x7FFFFFF0)   # «nombre» ASCII con tamaño imposible
+    f.write_bytes(bytes(raw))
+    assert repair_wav_header_if_needed(str(f)) is True

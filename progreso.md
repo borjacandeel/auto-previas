@@ -2381,3 +2381,7 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 - Arreglo: mapa `{"plus": "Plus", "demo": "Demo"}` (por defecto Basic) y `MainWindow` pasa al `UpdateDialog` la edición HORNEADA (`_get_baked_edition()`, y si no hay, `get_edition()`). Tests en `test_updater_core` y comprobación en el selftest.
 - Usuarios de la Demo que ya instalaron Basic por error: tendrán Basic sin licencia (les pedirá clave). Pueden reinstalar la Demo desde su enlace.
 
+
+### Sesión 87 (cont.) — CI de v6.7.2 falló en Demo (2026-12-07)
+- Run 46480787432: fallo en `tests/test_bugs_plataforma.py::test_wav_con_cabecera_truncada_si_se_repara` (Mac y Windows Demo). Causa: test con ruido aleatorio sin semilla; ~2 % de veces los 4 bytes de audio tras el tamaño declarado son ASCII y `repair_wav_header_if_needed` los tomaba por un chunk sano.
+- Arreglo: `src/engine/audio_io.py` solo acepta el «chunk siguiente» si su tamaño cabe en el archivo; test con semilla fija + test nuevo `test_wav_truncado_con_audio_que_parece_ascii_se_repara`. Tag v6.7.2 nunca llegó a publicarse → se relanza el CI con v6.7.2. Tests: 499 passed.

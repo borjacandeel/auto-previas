@@ -7,6 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/
 
 ### Corregido
 - **AutoPrevias Demo se actualizaba con el instalador de Basic.** Ahora cada edición se actualiza solo con el suyo: la Demo con el de la Demo, Basic con el de Basic y Plus con el de Plus.
+- Los WAV con la cabecera mal escrita se reparan siempre: antes, muy de vez en cuando, el propio audio podía confundir a la comprobación y el archivo no se reparaba.
 
 ## [6.7.1] - 2026-11-30
 

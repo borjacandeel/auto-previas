@@ -106,7 +106,10 @@ def repair_wav_header_if_needed(path: str) -> bool:
                 f.seek(declared_end)
                 nxt = f.read(8)
                 if len(nxt) == 8 and all(0x20 <= c < 0x7F for c in nxt[:4]):
-                    return False
+                    nxt_size = struct.unpack("<I", nxt[4:8])[0]
+                    # Solo es un chunk de verdad si su tamaño cabe en el archivo (audio que «parece» ASCII no cuenta)
+                    if declared_end + 8 + nxt_size <= file_size + 1:
+                        return False
 
             # Buscar chunks trailers posteriores al audio en los últimos 512 KB
             scan_len = min(file_size - data_start, 512 * 1024)
