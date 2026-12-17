@@ -3,6 +3,11 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.8.1] - 2026-12-17
+
+### Cambiado
+- **El primer tema que analizas al abrir AutoPrevias va más rápido** (unos 3 segundos menos, en torno a un 25 %). La primera vez que se usa, el motor de análisis tiene que prepararse; ahora lo hace solo en segundo plano nada más abrir la app, y lo que prepara se guarda para los siguientes arranques. Si empiezas a analizar antes de que termine, se aparta para no frenarte. El resultado del análisis es exactamente el mismo.
+
 ## [6.8.0] - 2026-12-17
 
 ### Cambiado

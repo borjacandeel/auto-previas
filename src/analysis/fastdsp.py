@@ -90,6 +90,15 @@ def clear_hpss_cache() -> None:
         _CACHE["key"] = None
 
 
+def clear_hpss_cache_if(y: np.ndarray) -> None:
+    """Vacía la caché solo si es de la señal `y` (el calentamiento no borra la de un análisis de verdad)."""
+    key = _fingerprint(y)
+    with _LOCK:
+        if _CACHE.get("key") == key:
+            _CACHE.clear()
+            _CACHE["key"] = None
+
+
 def hpss_cached(y: np.ndarray, margin: float = 1.0, kernel_size: int = 31, power: float = 2.0, which: str = "both"):
     """Equivale a librosa.effects.hpss(y, margin=margin) con los parámetros por defecto del resto.
     La STFT, la magnitud/fase y los dos filtros de mediana (lo más caro) se calculan una vez por señal.

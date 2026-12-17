@@ -145,8 +145,36 @@ def _apply_llvmlite_patch():
         pass
 
 
+def numba_cache_dir() -> Path:
+    """Carpeta (del usuario, siempre escribible) donde numba guarda lo que compila del motor de análisis."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "AutoPrevias"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Caches" / "AutoPrevias"
+    else:
+        base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache")) / "autoprevias"
+    return base / "numba_cache"
+
+
+def _set_numba_cache_dir() -> None:
+    """v6.8.1: lo que numba compila la primera vez se guarda en una carpeta del usuario y se reutiliza en los siguientes
+    arranques (antes intentaba escribir junto al programa instalado, donde no puede, y lo recompilaba cada vez)."""
+    if os.environ.get("NUMBA_CACHE_DIR"):
+        return
+    try:
+        d = numba_cache_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        probe = d / ".w"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        os.environ["NUMBA_CACHE_DIR"] = str(d)
+    except Exception:
+        pass
+
+
 def apply_early_patches():
     """Lo único que debe ir antes de cargar numba (barato). librosa se parchea cuando se carga (src/lazylib.py)."""
+    _set_numba_cache_dir()
     _apply_llvmlite_patch()
 
 

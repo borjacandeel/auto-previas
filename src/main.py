@@ -302,6 +302,14 @@ def run_selftest() -> int:
         assert _fd.pmap([lambda: 1, lambda: 2]) == [1, 2] and _perf.threads("analysis") >= 1
         print("  ✓ Análisis acelerado (HPSS compartido + hilos) idéntico a librosa · " + _perf.describe())
 
+        # v6.8.1: calentamiento del motor (lo que se hace en segundo plano al abrir la app) y caché de numba
+        import time as _t_w
+        from src import lazylib as _lz
+        _tw = _t_w.perf_counter()
+        assert _lz.warm_engine(seconds=12.0, stop=lambda: False), "el calentamiento del motor no terminó"
+        print(f"  ✓ Calentamiento del motor en {_t_w.perf_counter() - _tw:.1f} s · caché de numba: "
+              f"{os.environ.get('NUMBA_CACHE_DIR') or 'por defecto'}")
+
         from src.ui import video_preview as _vp
         assert hasattr(_vp, "VideoPreviewDialog")
         print("  ✓ Vista previa del vídeo empaquetada")

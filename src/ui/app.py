@@ -181,6 +181,11 @@ class AnalysisWorker(QThread):
             import gc
             if self.isInterruptionRequested():
                 return
+            try:                                       # el calentamiento del motor deja paso al análisis de verdad
+                from src import lazylib
+                lazylib.mark_analysis_started()
+            except Exception:
+                pass
             if self.extract_cover:
                 try:
                     from src.config import extract_embedded_cover

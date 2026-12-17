@@ -85,7 +85,46 @@ def lazy_function(module: str, name: str):
 librosa = LazyModule("librosa")
 
 
-def preload(log=None) -> None:
+_ANALYSIS_STARTED = threading.Event()
+
+
+def mark_analysis_started() -> None:
+    """Un análisis de verdad ha empezado: el calentamiento deja paso (no compite por la CPU)."""
+    _ANALYSIS_STARTED.set()
+
+
+def warm_engine(seconds: float = 30.0, stop=None) -> bool:
+    """v6.8.1: «calienta» el motor analizando una pista sintética corta. La primera vez que se usan, las partes
+    compiladas del análisis (numba) tardan varios segundos en prepararse; así ese coste se paga en segundo plano y no
+    en el primer tema del usuario. No cambia ningún resultado. Devuelve False si se cortó antes de acabar."""
+    import numpy as np
+    from src.analysis.bpm import detect_beat_grid, SR_ANALYSIS
+    from src.analysis.key import detect_musical_key
+    from src.analysis.structure import analyze_structure
+    from src.analysis import fastdsp
+    stop = stop or _ANALYSIS_STARTED.is_set
+    sr = SR_ANALYSIS
+    t = np.arange(int(sr * seconds)) / sr
+    rng = np.random.default_rng(7)
+    kick = np.sin(2 * np.pi * 55 * t) * np.exp(-((t * 2.1) % 1) * 12)
+    pad = 0.2 * np.sin(2 * np.pi * 440 * t) * (np.sin(2 * np.pi * t / 8) > 0)
+    y = (0.6 * kick + pad + 0.05 * rng.standard_normal(len(t))).astype(np.float32)
+    try:
+        if stop():
+            return False
+        grid = detect_beat_grid(y, sr)
+        if stop():
+            return False
+        detect_musical_key(y, sr)
+        if stop():
+            return False
+        analyze_structure(y, sr, grid)
+        return True
+    finally:
+        fastdsp.clear_hpss_cache_if(y)
+
+
+def preload(log=None, warm: bool = True) -> None:
     """Precarga en segundo plano todo lo pesado del análisis (no bloquea la ventana)."""
     def _run():
         import time
@@ -105,9 +144,18 @@ def preload(log=None) -> None:
                 except Exception:
                     pass
             return
+        t1 = time.perf_counter()
+        done = None
+        if warm:
+            try:
+                done = warm_engine()
+            except Exception as exc:
+                done = f"falló: {exc}"
         if log:
             try:
-                log(f"Motor precargado en segundo plano ({time.perf_counter() - t0:.2f} s)")
+                log(f"Motor precargado en segundo plano ({t1 - t0:.2f} s; calentamiento "
+                    f"{'completo' if done is True else 'cortado por un análisis' if done is False else done} "
+                    f"en {time.perf_counter() - t1:.2f} s)")
             except Exception:
                 pass
     threading.Thread(target=_run, name="preload-engine", daemon=True).start()

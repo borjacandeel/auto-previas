@@ -76,6 +76,11 @@ class BatchWorker(QThread):
         self._is_cancelled = True
 
     def run(self):
+        try:                                           # el calentamiento del motor deja paso al lote
+            from src import lazylib
+            lazylib.mark_analysis_started()
+        except Exception:
+            pass
         ok_count = 0
         err_count = 0
         total = len(self.files)
