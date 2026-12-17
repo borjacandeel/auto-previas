@@ -63,7 +63,7 @@ jobs:
           pip install pillow
 
       - name: Ejecutar Tests
-        run: pytest tests -v
+        run: python scripts/ci/run_tests.py tests
 
       - name: Obtener versión del proyecto
         id: version
@@ -239,7 +239,7 @@ jobs:
           pip install pillow
 
       - name: Ejecutar Tests
-        run: pytest tests -v
+        run: python scripts/ci/run_tests.py tests
 
       - name: Obtener versión del proyecto
         id: version
