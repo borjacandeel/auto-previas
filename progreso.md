@@ -2415,3 +2415,4 @@ Petición del usuario: «auditoría completa línea a línea… en Windows se qu
 - `tests/test_v673_cuelgues.py` (9): sin `terminate()`, `retire` no bloquea ni entrega señales, `wait_all` con límite total, FxMonitor nunca dos a la vez, la app no carga librosa/scipy.signal al abrir, carga perezosa da lo mismo, `run_busy`, vigilante, carátula fuera del hilo de la interfaz.
 - Suite: 506 passed (sin `test_structure.py` ni el test de licencia que necesita el Worker, bloqueado en el contenedor). Selftest como binario: plus/basic/demo OK. PDF Basic/Plus v6.8.0 regenerados y revisados.
 - Entorno del contenedor nuevo: `uv venv -p 3.11 /tmp/claude-0/pyside_venv` + `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` + `pillow pypdf`; manual con `/tmp/claude-0/venv313` (Python 3.13, `librosa<1`, `playwright`, `pypdf`).
+- **v6.8.0 PUBLICADA (run 108)**: 15 archivos en la Release, CI sin fallos (Mac y Windows de las 3 ediciones), selftest OK; ~61 min de CI.
