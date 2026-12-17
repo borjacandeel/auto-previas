@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -295,8 +296,17 @@ def _decode_key(blob: str, device_id: str) -> str:
         return ""
 
 
+_WRITE_LOCK = threading.RLock()
+
+
 def _write_local(data: dict) -> None:
-    """Escritura atómica: un cierre o corte de luz a mitad no deja el JSON roto (y la licencia perdida)."""
+    """Escritura atómica: un cierre o corte de luz a mitad no deja el JSON roto (y la licencia perdida).
+    v6.7.3: con cerrojo (la verificación en segundo plano y la ventana podían escribir a la vez el mismo .tmp)."""
+    with _WRITE_LOCK:
+        _write_local_unlocked(data)
+
+
+def _write_local_unlocked(data: dict) -> None:
     f = _license_file()
     tmp = f.with_name(f.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")

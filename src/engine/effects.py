@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import numpy as np
-from scipy import signal
+from src.lazylib import LazyModule
+signal = LazyModule("scipy.signal")      # v6.7.3: carga perezosa
 
 
 def apply_flanger(

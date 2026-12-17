@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Tuple
 
 import numpy as np
-import librosa
+from src.lazylib import librosa          # v6.7.3: carga perezosa
 
 # Perfiles tonales de Krumhansl-Schmuckler (pesos de las 12 notas de la escala)
 # C, C#, D, D#, E, F, F#, G, G#, A, A#, B

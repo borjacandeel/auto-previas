@@ -722,11 +722,8 @@ class VideoCustomDialog(QDialog):
             self._debounce.stop()
         w = self._worker
         if w is not None:
-            try:
-                w.done.disconnect()
-            except Exception:
-                pass
-            w.wait(5000)
+            from src.ui import threads as _threads      # v6.7.3: sin congelar la ventana
+            _threads.retire(w)
         self._pending = False
 
     def done(self, r):

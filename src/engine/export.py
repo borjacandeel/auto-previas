@@ -470,7 +470,7 @@ def prepare_cover_art(image_path: str | Path | None, output_size: int = 1000) ->
                 "-q:v", "2",
                 str(target_jpg)
             ]
-            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
             if res.returncode == 0 and target_jpg.exists():
                 return target_jpg
         except Exception:
@@ -579,7 +579,7 @@ def export_files(
                         cmd_cover.extend(["-metadata", f"TKEY={key_val}"])
                     cmd_cover.append(mp3_target)
 
-                    res = subprocess.run(cmd_cover, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    res = subprocess.run(cmd_cover, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
                     if res.returncode == 0 and Path(mp3_target).exists():
                         generated.append(mp3_target)
                         mp3_done = True
@@ -612,7 +612,7 @@ def export_files(
                         cmd_nopic.extend(["-metadata", f"TKEY={key_val}"])
                     cmd_nopic.append(mp3_target)
 
-                    res = subprocess.run(cmd_nopic, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    res = subprocess.run(cmd_nopic, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
                     if res.returncode == 0 and Path(mp3_target).exists():
                         generated.append(mp3_target)
                         mp3_done = True

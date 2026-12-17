@@ -29,6 +29,9 @@ class FxMonitor(QObject):
         self._timer.setInterval(delay_ms)
         self._timer.timeout.connect(self._start)
         self._lock = threading.Lock()
+        self._qlock = threading.Lock()
+        self._pending = None
+        self._busy = False
 
     # — API —
     def set_source(self, path: str):
@@ -78,7 +81,26 @@ class FxMonitor(QObject):
             self.ready.emit(tok, "")
             return
         out = self._dir() / f"fx_monitor_{uuid.uuid4().hex[:8]}.wav"
-        threading.Thread(target=self._work, args=(tok, src, evs, out), name="fx-monitor", daemon=True).start()
+        # v6.7.3: un solo hilo a la vez. Antes cada cambio de efecto lanzaba otro hilo que procesaba el tema entero:
+        # arrastrando un efecto se juntaban varios a la vez (CPU al 100 % y cientos de MB) y en Windows la app se
+        # quedaba «No responde». Ahora, si ya hay uno trabajando, solo se apunta el ÚLTIMO pedido y se hace al acabar.
+        with self._qlock:
+            self._pending = (tok, src, evs, out)
+            if self._busy:
+                return
+            self._busy = True
+        threading.Thread(target=self._loop, name="fx-monitor", daemon=True).start()
+
+    def _loop(self):
+        while True:
+            with self._qlock:
+                job, self._pending = self._pending, None
+                if job is None:
+                    self._busy = False
+                    return
+            if job[0] != self._token:          # ya hay un pedido más nuevo (o se cambió de tema)
+                continue
+            self._work(*job)
 
     def _load(self, src: str):
         with self._lock:
@@ -113,6 +135,8 @@ class FxMonitor(QObject):
                 return
             sf.write(str(out), wet.T, sr, subtype="PCM_16")
             self._files.append(out)
+            if tok != self._token:             # llegó otro cambio mientras se escribía: este ya no sirve
+                return
             self.ready.emit(tok, str(out))
         except Exception:
             self.ready.emit(tok, "")            # si algo falla, se sigue oyendo el original

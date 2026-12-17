@@ -3,6 +3,19 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.8.0] - 2026-12-17
+
+### Cambiado
+- **AutoPrevias abre el doble de rápido.** La parte pesada del motor de análisis ya no se carga al abrir la app: se prepara en segundo plano con la ventana ya abierta, así que puedes empezar a trabajar antes. El análisis y la previa dan exactamente el mismo resultado que antes.
+- Abrir un tema ya no congela la ventana mientras se busca su carátula: ahora se hace a la vez que el análisis.
+- Al arrastrar un efecto por la onda, la app prepara solo el último cambio en vez de todos a la vez: va más fluida y gasta mucha menos memoria.
+
+### Corregido
+- **Windows: la app se quedaba a veces colgada** («No responde») al cambiar de tema con otro analizándose, al cerrar ventanas con algo en marcha (actualización, ⚙ Licencia, firmar temas, vista previa del vídeo, lote) o al cerrar AutoPrevias. Ahora nada de eso espera ni bloquea la ventana, y al cerrar la app se cierra del todo.
+- Las consultas al servidor de licencias que antes dejaban la ventana parada (licencia sin verificar en más de 14 días, desactivar la licencia) ahora muestran un aviso «Un momento…» y la app sigue respondiendo.
+- Ningún proceso de FFmpeg puede quedarse esperando para siempre: si uno se atasca, se corta y se avisa.
+- Si alguna vez la ventana deja de responder, AutoPrevias deja anotado dónde se atascó (archivo `hang.log`, junto a `crash.log`) para poder arreglarlo.
+
 ## [6.7.2] - 2026-11-30
 
 ### Corregido

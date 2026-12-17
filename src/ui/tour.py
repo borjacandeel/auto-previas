@@ -724,14 +724,8 @@ class OnboardingTour(QObject):
         w = self._win
         try:
             if w._worker is not None and w._worker.isRunning():
-                try:
-                    w._worker.progress.disconnect()
-                    w._worker.finished.disconnect()
-                    w._worker.error.disconnect()
-                except Exception:
-                    pass
-                w._worker.requestInterruption()
-                w._worker.wait(3000)
+                from src.ui import threads as _threads  # v6.7.3: sin congelar la ventana
+                _threads.retire(w._worker)
             pl = getattr(w._results, "_player", None)
             if pl is not None:
                 try:

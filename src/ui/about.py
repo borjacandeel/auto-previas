@@ -308,7 +308,8 @@ class LicenseDialog(QDialog):
     def done(self, r):                     # la consulta en curso no debe sobrevivir al diálogo
         t = getattr(self, "_term_thread", None)
         if t is not None and t.isRunning():
-            t.wait(9000)
+            from src.ui import threads as _threads      # v6.7.3: antes la ventana se congelaba hasta 9 s
+            _threads.retire(t)
         super().done(r)
 
     @staticmethod
@@ -458,7 +459,8 @@ class LicenseDialog(QDialog):
         while True:
             QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
-                ok, _code = deactivate_online()
+                from src.ui.busy import run_busy
+                ok, _code = run_busy(deactivate_online, "Liberando la licencia…", parent=self)
             finally:
                 QApplication.restoreOverrideCursor()
             if ok:
@@ -496,5 +498,6 @@ class LicenseDialog(QDialog):
 
     def done(self, result):
         if self._checker is not None and self._checker.isRunning():
-            self._checker.wait(2000)
+            from src.ui import threads as _threads
+            _threads.retire(self._checker, signals=("update_available", "check_done"))
         super().done(result)

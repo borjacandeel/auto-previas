@@ -276,7 +276,7 @@ def _load_mono(path: str, sr: int = 22050) -> np.ndarray:
     if ffmpeg:
         try:
             raw = subprocess.run([ffmpeg, "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"],
-                                 capture_output=True, check=True).stdout
+                                 capture_output=True, check=True, timeout=300).stdout
             if raw:
                 return np.frombuffer(raw, dtype=np.float32).copy()
         except Exception:
@@ -1108,7 +1108,7 @@ def render_neon_video(
             if i % 15 == 0:
                 _prog(15 + 83 * i / an.n_frames, f"Dibujando fotogramas ({i}/{an.n_frames})…")
         proc.stdin.close()
-        rc = proc.wait()
+        rc = proc.wait(timeout=900)
         if rc != 0:
             err_file.seek(0)
             raise RuntimeError("FFmpeg falló al codificar el vídeo: " + err_file.read().decode("utf-8", "ignore")[-400:])
@@ -1168,7 +1168,7 @@ def render_preview(
     import uuid
     clip = Path(tempfile.gettempdir()) / f"autoprevias_vprev_{os.getpid()}_{uuid.uuid4().hex[:8]}.wav"
     subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", f"{start_sec:.3f}", "-t", f"{seconds:.3f}", "-i", str(audio_path),
-                    "-ac", "2", "-ar", "44100", str(clip)], check=True, capture_output=True)
+                    "-ac", "2", "-ar", "44100", str(clip)], check=True, capture_output=True, timeout=120)
     _prog(20, "Analizando el ritmo…")
     an = analyze_audio(str(clip))
     r = _Renderer(an, cover_image_path, title, artist, bpm, key_str, aspect_ratio, palette_key, promo_text, kicker, 1.0,

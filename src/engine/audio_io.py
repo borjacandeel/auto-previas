@@ -178,7 +178,7 @@ def load_audio_file(
     5. Realiza resampleado preciso si `sr` está especificado.
     6. Valida que el audio tenga una duración mínima suficiente para análisis.
     """
-    import librosa
+    from src.lazylib import librosa
     p = Path(path)
     if not p.is_file():
         raise FileNotFoundError(f"Archivo de audio no encontrado: {path}")

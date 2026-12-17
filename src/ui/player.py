@@ -828,6 +828,14 @@ class PlayerWidget(QWidget):
         if path in self._vu_cache:
             self._vu_peaks_L, self._vu_peaks_R = self._vu_cache[path]
             return
+        # v6.7.3: la copia del tema con efectos (fx_monitor_*.wav) dura lo mismo que el original: se reutiliza su
+        # vúmetro en vez de decodificar el tema entero otra vez en cada cambio de efecto
+        src = getattr(self, "_source_path", "")
+        if Path(path).name.startswith("fx_monitor_") and src:
+            cached = self._vu_cache.get(str(Path(src).resolve())) or self._vu_cache.get(src)
+            if cached is not None:
+                self._vu_peaks_L, self._vu_peaks_R = cached
+                return
         self._vu_peaks_L = self._vu_peaks_R = None
         self._vu_target = path
         import threading
@@ -837,6 +845,11 @@ class PlayerWidget(QWidget):
             if peaks is None:
                 return
             self._vu_cache[p] = peaks
+            while len(self._vu_cache) > 6:                       # v6.7.3: sin acumular memoria tema tras tema
+                try:
+                    self._vu_cache.pop(next(iter(self._vu_cache)))
+                except (StopIteration, KeyError, RuntimeError):
+                    break
             if getattr(self, "_vu_target", None) == p:            # sigue siendo la pista cargada
                 self._vu_peaks_L, self._vu_peaks_R = peaks
         threading.Thread(target=_work, name="vu-profile", daemon=True).start()

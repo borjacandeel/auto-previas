@@ -160,8 +160,8 @@ if not hasattr(sys, "frozen"):
     setattr(sys, "frozen", True)
 
 _log_startup("Aplicando parches de compatibilidad...")
-from src.compat import apply_librosa_patches
-apply_librosa_patches()
+from src.compat import apply_early_patches
+apply_early_patches()                     # v6.7.3: librosa se carga y parchea al usarse (src/lazylib.py)
 
 from src.__version__ import __version__
 
@@ -185,6 +185,8 @@ def run_selftest() -> int:
         import scipy
         import soundfile as sf
         import pedalboard
+        from src.compat import apply_librosa_patches
+        apply_librosa_patches()               # v6.7.3: en la app normal se hace al cargar librosa (src/lazylib.py)
         import librosa
         from PySide6 import QtCore, QtWidgets, QtGui
         app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
@@ -601,7 +603,8 @@ def _reverify_expired_blocking(app) -> str:
     from src import i18n
     from src.licensing.license import check_license, reverify_if_due, LicenseStatus
     while True:
-        outcome = reverify_if_due(force=True)
+        from src.ui.busy import run_busy           # v6.7.3: con aviso, sin ventana «No responde»
+        outcome = run_busy(lambda: reverify_if_due(force=True), "Verificando tu licencia…")
         if outcome == "network":
             box = QMessageBox()
             box.setIcon(QMessageBox.Warning)

@@ -549,7 +549,12 @@ def render_social_video(
             stderr=subprocess.PIPE,
             text=True, encoding="utf-8", errors="replace",
         )
-        _, err = proc.communicate()
+        try:
+            _, err = proc.communicate(timeout=3600)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            raise RuntimeError("FFmpeg tardó demasiado al codificar el vídeo")
         if proc.returncode != 0:
             raise RuntimeError(f"FFmpeg falló al codificar vídeo: {err[-400:] if err else 'desconocido'}")
     finally:

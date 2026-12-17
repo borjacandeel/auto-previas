@@ -103,8 +103,16 @@ except Exception:
     pass
 
 
+_LLVM_PATCHED = False
+_LIBROSA_PATCHED = False
+
+
 def _apply_llvmlite_patch():
     """Parche de carga directa para llvmlite en ejecutables standalone."""
+    global _LLVM_PATCHED
+    if _LLVM_PATCHED:
+        return
+    _LLVM_PATCHED = True
     try:
         import llvmlite.binding.ffi as _ffi
         import ctypes
@@ -137,12 +145,22 @@ def _apply_llvmlite_patch():
         pass
 
 
+def apply_early_patches():
+    """Lo único que debe ir antes de cargar numba (barato). librosa se parchea cuando se carga (src/lazylib.py)."""
+    _apply_llvmlite_patch()
+
+
 def apply_librosa_patches():
     """
     Parchea librosa para ejecutables standalone donde lazy_loader o numba
     no pueden resolver referencias de módulos dinámicos.
+    v6.7.3: idempotente; ya no se llama al arrancar (librosa se carga cuando hace falta, ver src/lazylib.py).
     """
+    global _LIBROSA_PATCHED
     _apply_llvmlite_patch()
+    if _LIBROSA_PATCHED:
+        return
+    _LIBROSA_PATCHED = True
 
     try:
         import librosa

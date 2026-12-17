@@ -2390,3 +2390,28 @@ Del grupo «RadicalRec Estudio» (Miquel Bortek, Mario Chispi):
 ## Sesión 88 — Traspaso a chat nuevo y pruebas en Windows (2026-12-17)
 - Chat nuevo montado desde `docs/traspaso/CONTEXTO-COMPLETO.md`. Entorno: `/tmp/claude-0/pyside_venv` (Python 3.11, uv) + librerías de sistema de Qt (`libegl1`, `libgl1`, `libxkbcommon0`, `libfontconfig1`, `libdbus-1-3`) y `pillow`/`pypdf`. Tests: 498 passed; falla solo `test_dialogo_licencia_activa_y_desactivar` porque el contenedor no puede llegar al Worker (en CI pasa).
 - **El usuario confirma: probado en Windows real el sonido (v6.7.1+) y que la Demo se actualiza con la Demo (v6.7.2): OK.** Ya no está pendiente.
+
+## Sesión 89 — v6.8.0: auditoría de cuelgues en Windows + arranque el doble de rápido (2026-12-17)
+Petición del usuario: «auditoría completa línea a línea… en Windows se queda a veces colgado» + «sobre todo optimizar para que sea más rápida, más detalles y más profesionalidad».
+
+### Causas de cuelgue encontradas y arregladas
+- **`QThread.terminate()`** en `MainWindow._cleanup_threads` y `WaveformWidget.cleanup_threads`: en Windows corta el hilo con cerrojos cogidos (GIL, heap, libsndfile) → al cerrar la app se quedaba «No responde». Eliminado en todo `src/` (test AST lo vigila).
+- **Esperas bloqueantes en el hilo de la interfaz** (`wait(2000…9000)`): al cargar otro tema con el análisis en marcha (2 s + destruir el QThread en marcha si no acababa → cierre), al recargar la onda, al cerrar ⚙ Licencia (hasta 9 s), actualización (3 s), vista previa de vídeo (8 s), firmar temas, lote, recorrido, personalizar vídeo. Nuevo `src/ui/threads.py`: `retire(t)` desconecta TODAS las señales propias de la clase del hilo (`_own_signals`, porque los workers tapan `finished` de Qt), llama `cancel()`/`requestInterruption()`, `setParent(None)` y guarda la referencia hasta que termina (purga con QTimer cada 500 ms). `wait_all(ms)` con límite TOTAL.
+- **Salida:** `launch()` → `_exit_cleanly(rc)`: para el vigilante, espera ≤1,5 s a los hilos retirados y, si siguen, `os._exit` (tras `winguard.mark_ok`).
+- **Carátula incrustada con FFmpeg en el hilo de la interfaz** (`extract_embedded_cover`, 2 × timeout 4 s) al abrir un tema → ahora en `AnalysisWorker(extract_cover=True)` con señal `cover_ready` → `MainWindow._on_cover_ready`. Nombres de archivo únicos por tema (`session_embedded_cover_<sha1>.jpg`) y se borran las viejas.
+- **`FxMonitor`** lanzaba un hilo por cada cambio de efecto (cada uno procesa el tema entero): arrastrando se juntaban varios (CPU 100 % + cientos de MB). Ahora un solo hilo (`_loop`) que procesa solo el ÚLTIMO pedido.
+- **Vúmetro**: caché limitada a 6 temas y la copia `fx_monitor_*.wav` reutiliza el perfil del original (antes decodificaba el tema entero en cada cambio de efecto).
+- **Importación concurrente de librosa** (BPM y tonalidad en paralelo con `pmap`): `fastdsp.warm_librosa()` carga los submódulos una vez y desde un solo hilo antes de repartir.
+- **Licencia**: `_write_local` con `RLock` (el hilo de verificación y la ventana escribían el mismo `.tmp`). `_reverify_expired_blocking` (arranque) y «Desactivar licencia» usan `src/ui/busy.run_busy` (hilo + aviso «Un momento…» a los 350 ms; sin «No responde»).
+- **Timeouts de FFmpeg** en todo el motor: `export.py` (60/600 s), `video.py` (`communicate(timeout=3600)`), `video_neon.py` (300/120 s y `proc.wait(timeout=900)`), `sign.py` (900 s).
+- **Vigilante de cuelgues** `src/hangwatch.py`: QTimer de 1 s que rearma `faulthandler.dump_traceback_later(12 s)`; si la interfaz se bloquea >12 s escribe la pila de todos los hilos en `hang.log` (Windows `%LOCALAPPDATA%\AutoPrevias\hang.log`, Mac `~/Library/Logs/AutoPrevias/hang.log`; se borra al pasar de 512 KB). **Si un cliente de Windows dice que se cuelga: pedirle `hang.log` además de `crash.log` y `startup.log`.**
+
+### Arranque el doble de rápido (resultados idénticos)
+- `src/lazylib.py`: `LazyModule("librosa")` (parche de llvmlite + import + parches abs2/phasor al primer uso, con RLock) y `lazy_function("scipy.ndimage", …)`. `bpm/structure/key/fastdsp/effects/timestretch/variations/audio_io` usan los sustitutos; `import scipy` (los submódulos se cargan al usarse, scipy ≥1.9). `src/__init__` y `main.py` solo llaman `compat.apply_early_patches()` (llvmlite); `apply_librosa_patches` es idempotente y el selftest la llama explícitamente.
+- `launch()` precarga el motor en segundo plano 1,2 s después de mostrar la ventana (`lazylib.preload`, anota el tiempo en `startup.log`).
+- Medido en el contenedor: `import src.ui.app` 2,33 s → 0,44 s; ventana visible 2,2 s → 1,1 s. Abrir la app ya no carga librosa ni scipy.signal (test).
+
+### Pruebas
+- `tests/test_v673_cuelgues.py` (9): sin `terminate()`, `retire` no bloquea ni entrega señales, `wait_all` con límite total, FxMonitor nunca dos a la vez, la app no carga librosa/scipy.signal al abrir, carga perezosa da lo mismo, `run_busy`, vigilante, carátula fuera del hilo de la interfaz.
+- Suite: 506 passed (sin `test_structure.py` ni el test de licencia que necesita el Worker, bloqueado en el contenedor). Selftest como binario: plus/basic/demo OK. PDF Basic/Plus v6.8.0 regenerados y revisados.
+- Entorno del contenedor nuevo: `uv venv -p 3.11 /tmp/claude-0/pyside_venv` + `apt-get install libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3` + `pillow pypdf`; manual con `/tmp/claude-0/venv313` (Python 3.13, `librosa<1`, `playwright`, `pypdf`).

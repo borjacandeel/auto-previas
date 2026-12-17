@@ -14,11 +14,10 @@ Estrategia:
 from dataclasses import dataclass
 
 import numpy as np
-import librosa
-from src.compat import apply_librosa_patches
-apply_librosa_patches()
-import scipy.signal
-from scipy.ndimage import gaussian_filter1d
+from src.lazylib import librosa          # v6.7.3: carga perezosa (arranque más rápido)
+import scipy                              # scipy.signal se carga al usarse (scipy ≥1.9 carga submódulos solo)
+from src.lazylib import lazy_function
+gaussian_filter1d = lazy_function("scipy.ndimage", "gaussian_filter1d")
 
 
 @dataclass

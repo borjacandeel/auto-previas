@@ -401,7 +401,10 @@ def extract_embedded_cover(audio_path: str | Path) -> Path | None:
         return None
 
     user_dir = get_user_data_dir()
-    dest = user_dir / f"embedded_cover_{os.getpid()}.jpg"
+    import hashlib
+    import uuid as _uuid
+    _tag = hashlib.sha1(str(src_p).encode("utf-8", "ignore")).hexdigest()[:10]
+    dest = user_dir / f"embedded_cover_{os.getpid()}_{_uuid.uuid4().hex[:8]}.jpg"   # único: puede haber dos análisis a la vez
 
     # Intentar extracción directa con copia de códec o transcodificación mjpeg
     cmds = [
@@ -414,8 +417,14 @@ def extract_embedded_cover(audio_path: str | Path) -> Path | None:
             res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=4)
             if res.returncode == 0 and dest.exists() and dest.stat().st_size > 1024:
                 # Normalizar a nombre permanente para la sesión
-                perm_dest = user_dir / "session_embedded_cover.jpg"
+                perm_dest = user_dir / f"session_embedded_cover_{_tag}.jpg"      # uno por tema (no se pisan)
                 shutil.move(str(dest), str(perm_dest))
+                for old in user_dir.glob("session_embedded_cover*.jpg"):       # sin acumular carátulas viejas
+                    if old.name != perm_dest.name:
+                        try:
+                            old.unlink()
+                        except OSError:
+                            pass
                 return perm_dest.resolve()
         except Exception:
             pass

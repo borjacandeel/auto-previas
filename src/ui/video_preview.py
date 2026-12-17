@@ -134,7 +134,8 @@ class VideoPreviewDialog(QDialog):
                 self._player.stop()
                 self._player.setSource(QUrl())          # Windows no borra archivos abiertos
             if self._worker.isRunning():
-                self._worker.wait(8000)
+                from src.ui import threads as _threads  # v6.7.3: sin congelar la ventana hasta 8 s
+                _threads.retire(self._worker)
             if self._clip:
                 Path(self._clip).unlink(missing_ok=True)
                 self._clip = ""

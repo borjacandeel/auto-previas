@@ -502,15 +502,8 @@ class BatchDialog(QDialog):
         """Cerrar el diálogo (X, Esc) con un lote en marcha: destruir el hilo en ejecución cerraría toda la app."""
         w = self._worker
         if w is not None and w.isRunning():
-            w.cancel()
-            w.requestInterruption()
-            w.wait(5000)
-            if w.isRunning():
-                w.setParent(None)
-                keep = getattr(BatchDialog, "_orphans", [])
-                keep.append(w)
-                BatchDialog._orphans = keep
-                w.finished.connect(lambda *_a, x=w: keep.remove(x) if x in keep else None)
+            from src.ui import threads as _threads      # v6.7.3: cancela sin congelar la ventana
+            _threads.retire(w)
         super().done(r)
 
     def _reveal_paths(self, paths: list):

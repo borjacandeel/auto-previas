@@ -21,6 +21,7 @@ Cambios vs v1:
 import math
 import random
 import sys
+import os
 from pathlib import Path
 
 import numpy as np
@@ -168,16 +169,26 @@ class AnalysisWorker(QThread):
     progress = Signal(int, str)
     finished = Signal(object, object, object, float, float, object)
     error    = Signal(str)
+    cover_ready = Signal(str)          # carátula incrustada en el tema (ruta) — v6.7.3, antes en el hilo de la interfaz
 
-    def __init__(self, path: str):
+    def __init__(self, path: str, extract_cover: bool = False):
         super().__init__()
         self.path = path
+        self.extract_cover = bool(extract_cover)
 
     def run(self):
         try:
             import gc
             if self.isInterruptionRequested():
                 return
+            if self.extract_cover:
+                try:
+                    from src.config import extract_embedded_cover
+                    cov = extract_embedded_cover(self.path)
+                    if cov and Path(cov).exists() and not self.isInterruptionRequested():
+                        self.cover_ready.emit(str(cov))
+                except Exception:
+                    pass
             from src.engine.audio_io import load_audio_file
             from src.analysis.key import detect_musical_key
             self.progress.emit(5,  "Cargando audio…")
@@ -3019,7 +3030,7 @@ class ResultPanel(QWidget):
             dur = float(_sf.info(file).duration)
         except Exception:
             try:
-                import librosa as _lr
+                from src.lazylib import librosa as _lr
                 dur = float(_lr.get_duration(path=file))
             except Exception:
                 pass
@@ -6059,15 +6070,9 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
 
-        # Extracción automática de carátula incrustada (Apartado 2: 2)
-        try:
-            from src.config import extract_embedded_cover
-            emb_cover = None if demo else extract_embedded_cover(path)
-            if emb_cover and emb_cover.exists():
-                self._cfg["session_cover_path"] = str(emb_cover)
-                self._cfg["cover_path"] = str(emb_cover)
-        except Exception:
-            pass
+        # Extracción automática de carátula incrustada (Apartado 2: 2). v6.7.3: se hace en el hilo de análisis
+        # (FFmpeg podía tardar varios segundos y la ventana se quedaba congelada al abrir un tema en Windows)
+        self._want_cover = not demo
 
         self._current_file = path
         name = Path(path).name
@@ -6080,21 +6085,25 @@ class MainWindow(QMainWindow):
         self._fade_to_page(1)
 
         if self._worker and self._worker.isRunning():
-            try:
-                self._worker.progress.disconnect()
-                self._worker.finished.disconnect()
-                self._worker.error.disconnect()
-            except RuntimeError:
-                pass
-            self._worker.requestInterruption()
-            self._worker.wait(2000)
+            from src.ui import threads as _threads      # sin esperar ni congelar la ventana (v6.7.3)
+            _threads.retire(self._worker)
 
-        self._worker = AnalysisWorker(path)
+        self._worker = AnalysisWorker(path, extract_cover=getattr(self, "_want_cover", False))
+        self._worker.cover_ready.connect(self._on_cover_ready)
         self._worker.progress.connect(self._set_progress)
         self._worker.progress.connect(self._analysis_page.update_progress)
         self._worker.finished.connect(self._on_analysis_done)
         self._worker.error.connect(self._on_error)
         self._worker.start()
+
+    def _on_cover_ready(self, cover: str):
+        """Carátula incrustada en el tema (extraída en segundo plano)."""
+        try:
+            if cover and Path(cover).exists():
+                self._cfg["session_cover_path"] = str(cover)
+                self._cfg["cover_path"] = str(cover)
+        except Exception:
+            pass
 
     def _on_analysis_done(self, analysis, plan, grid, bpm: float, dur: float, key_res=None):
         self._stop_dots()
@@ -6289,20 +6298,9 @@ class MainWindow(QMainWindow):
         self._start_dots()
 
         if self._export_worker and self._export_worker.isRunning():
-            try:
-                self._export_worker.progress.disconnect()
-                self._export_worker.finished.disconnect()
-                self._export_worker.error.disconnect()
-            except RuntimeError:
-                pass
-            self._export_worker.requestInterruption()
-            if not self._export_worker.wait(2000):
-                # Sigue vivo: se guarda la referencia hasta que acabe (destruir un QThread en marcha cierra la app)
-                old = self._export_worker
-                keep = getattr(self, "_old_export_workers", [])
-                keep.append(old)
-                self._old_export_workers = keep
-                old.finished.connect(lambda *_a, w=old: keep.remove(w) if w in keep else None)
+            # Sigue vivo: se retira sin esperar (destruir un QThread en marcha cierra la app; esperar congela la ventana)
+            from src.ui import threads as _threads
+            _threads.retire(self._export_worker)
 
         self._export_worker = ExportWorker(
             self._current_file, plan, self._beat_grid, cfg, seed=seed
@@ -6758,20 +6756,12 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def _cleanup_threads(self):
+        # v6.7.3: nunca terminate() (en Windows deja cerrojos cogidos y la app se queda colgada al cerrar)
+        from src.ui import threads as _threads
         for worker_name in ["_worker", "_export_worker"]:
             w = getattr(self, worker_name, None)
             if w and w.isRunning():
-                try:
-                    w.progress.disconnect()
-                    w.finished.disconnect()
-                    w.error.disconnect()
-                except Exception:
-                    pass
-                w.requestInterruption()
-                w.wait(600)
-                if w.isRunning():
-                    w.terminate()
-                    w.wait(200)
+                _threads.retire(w)
 
         if hasattr(self, "_results") and getattr(self._results, "_waveform", None):
             wf = self._results._waveform
@@ -6870,9 +6860,54 @@ def launch(initial_file: str = ""):
         ffmpeg_fetch.prefetch_in_background()
     except Exception:
         pass
+    try:                                   # v6.7.3: si la ventana se cuelga, queda anotado dónde (hang.log)
+        from src import hangwatch
+        hangwatch.start()
+    except Exception:
+        pass
+    try:                                   # v6.7.3: el motor (librosa/scipy) se precarga ya con la ventana abierta
+        from src import lazylib
+        QTimer.singleShot(1200, lambda: lazylib.preload(_log_startup))
+    except Exception:
+        pass
 
     _log_startup("Ventana principal visible. Ejecutando app.exec()...")
-    sys.exit(app.exec())
+    rc = app.exec()
+    _exit_cleanly(rc, _log_startup)
+
+
+def _exit_cleanly(rc: int, log=None):
+    """v6.7.3: al cerrar, si algún hilo de trabajo sigue en marcha (un análisis largo, una descarga), se le da un
+    momento y, si no acaba, se sale del proceso directamente: antes la ventana se cerraba pero AutoPrevias se quedaba
+    colgado en segundo plano (o saltaba «QThread destroyed while running»)."""
+    try:
+        from src import hangwatch
+        hangwatch.stop()
+    except Exception:
+        pass
+    try:
+        from src.ui import threads as _threads
+        if _threads.running() and not _threads.wait_all(1500):
+            if log:
+                try:
+                    log(f"Salida: {len(_threads.running())} hilo(s) en marcha; cierre directo.")
+                except Exception:
+                    pass
+            if sys.platform == "win32":
+                try:
+                    from src import winguard as _wg
+                    _wg.mark_ok(None, log)
+                except Exception:
+                    pass
+            try:
+                sys.stdout.flush()
+                sys.stderr.flush()
+            except Exception:
+                pass
+            os._exit(int(rc or 0))
+    except Exception:
+        pass
+    sys.exit(rc)
 
 
 if __name__ == "__main__":

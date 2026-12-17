@@ -14,10 +14,32 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Sequence
 
 import numpy as np
-import librosa
-from scipy.ndimage import median_filter
+from src.lazylib import librosa, lazy_function     # v6.7.3: carga perezosa
+median_filter = lazy_function("scipy.ndimage", "median_filter")
 
 from src import perf
+
+
+_WARM_LOCK = threading.Lock()
+_WARMED = False
+
+
+def warm_librosa() -> None:
+    """Carga UNA vez y desde un solo hilo los submódulos «perezosos» de librosa que usa el análisis.
+    v6.7.3: si dos hilos los cargaban a la vez por primera vez (BPM y tonalidad en paralelo), la importación podía
+    quedarse bloqueada o fallar a medias en el ejecutable compilado → el análisis no terminaba nunca."""
+    global _WARMED
+    if _WARMED:
+        return
+    with _WARM_LOCK:
+        if _WARMED:
+            return
+        for name in ("beat", "feature", "onset", "effects", "util", "core", "decompose", "filters", "sequence"):
+            try:
+                getattr(librosa, name)
+            except Exception:
+                pass
+        _WARMED = True
 
 
 def pmap(fns: Sequence[Callable], workers: int | None = None) -> list:
@@ -26,6 +48,7 @@ def pmap(fns: Sequence[Callable], workers: int | None = None) -> list:
     n = perf.threads("analysis") if workers is None else int(workers)
     if n <= 1 or len(fns) <= 1:
         return [f() for f in fns]
+    warm_librosa()
     with ThreadPoolExecutor(max_workers=min(n, len(fns))) as ex:
         futs = [ex.submit(f) for f in fns]
         return [f.result() for f in futs]

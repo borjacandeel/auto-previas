@@ -536,6 +536,6 @@ class SignTrackDialog(QDialog):
 
     def closeEvent(self, e):
         if self._worker is not None and self._worker.isRunning():
-            self._worker.requestInterruption()
-            self._worker.wait(3000)
+            from src.ui import threads as _threads      # v6.7.3: sin congelar la ventana
+            _threads.retire(self._worker)
         super().closeEvent(e)

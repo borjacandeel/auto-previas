@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v6.7.2-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v6.8.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -154,6 +154,8 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 
 ## ✨ Características Principales
 
+- ⚡ **Rápida y fluida (v6.8):**
+  La app abre el doble de rápido (el motor de análisis se prepara en segundo plano con la ventana ya abierta) y la ventana nunca se queda esperando: las tareas lentas (análisis, carátula, efectos, descargas, consultas de licencia) van siempre aparte.
 - 🧭 **Asistente de 3 pasos (v5.0):**
   **① Tu tema → ② Tu previa → ③ Exportar**, con una cinta de pasos siempre visible. Tras analizar el tema, la pantalla **«¿Para qué es esta previa?»** (Redes sociales, Radio, Sellos y A&R, DJ y club, Envío seguro, Lo monto yo) deja listos duración, formatos, vídeo y arranque/frenazo de vinilo con un clic. El paso ② tiene duración en tarjetas, interruptores de vinilo y «Retocar con más detalle»; el paso ③, tarjetas de formato (MP3, WAV·FLAC, Vídeo para redes, Modo promo), nombre y carpeta, firma y GENERAR.
 - 🖥 **Modo Estudio, deshacer y atajos (v5.0):**
@@ -328,7 +330,11 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v6.7.2] — 2026-11-30 (Actualización de la Demo)
+#### 🟢 [v6.8.0] — 2026-12-17 (Más rápida y sin cuelgues)
+- Arranque el doble de rápido (el motor se prepara en segundo plano) y ventana siempre fluida.
+- Corregido que en Windows la app se quedara a veces colgada al cambiar de tema, cerrar ventanas o cerrar la app.
+
+#### [v6.7.2] — 2026-11-30 (Actualización de la Demo)
 - Corregido que AutoPrevias Demo se actualizara con el instalador de Basic: cada edición usa el suyo.
 
 #### [v6.7.1] — 2026-11-30 (Sonido en Windows)

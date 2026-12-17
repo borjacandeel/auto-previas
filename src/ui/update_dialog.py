@@ -152,8 +152,8 @@ class UpdateDialog(QDialog):
 
     def _cancel_download(self):
         if self._downloader is not None and self._downloader.isRunning():
-            self._downloader.cancel()
-            self._downloader.wait(3000)
+            from src.ui import threads as _threads      # v6.7.3: cancela sin congelar la ventana
+            _threads.retire(self._downloader)
 
     def done(self, result):
         self._cancel_download()

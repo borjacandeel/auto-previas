@@ -9,7 +9,7 @@ phase vocoder de librosa y preserva la coherencia de fase naturalmente.
 """
 
 import numpy as np
-import scipy.signal
+import scipy                              # v6.7.3: scipy.signal se carga al usarse
 
 
 def speed_change(y: np.ndarray, rate: float) -> np.ndarray:
@@ -54,7 +54,7 @@ def stretch_audio(y: np.ndarray, sr: int, stretch_factor: float) -> np.ndarray:
         pass
 
     try:
-        import librosa
+        from src.lazylib import librosa
         if y.ndim == 2:
             L = librosa.effects.time_stretch(y[0], rate=stretch_factor)
             R = librosa.effects.time_stretch(y[1], rate=stretch_factor)

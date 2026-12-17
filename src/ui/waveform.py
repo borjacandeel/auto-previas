@@ -344,12 +344,8 @@ class WaveformWidget(QWidget):
         self._mode = "source"
         self._update_badges()
         if self._loader and self._loader.isRunning():
-            try:
-                self._loader.finished.disconnect()
-            except RuntimeError:
-                pass
-            self._loader.requestInterruption()
-            self._loader.wait(2000)
+            from src.ui import threads as _threads       # v6.7.3: sin congelar la ventana esperando al hilo anterior
+            _threads.retire(self._loader)
         self._loader = WaveformLoader(path)
         self._loader.finished.connect(self._on_source_loaded)
         self._loader.start()
@@ -360,12 +356,8 @@ class WaveformWidget(QWidget):
             return
         self._preview_segs = list(plan_segments or [])
         if self._preview_loader and self._preview_loader.isRunning():
-            try:
-                self._preview_loader.finished.disconnect()
-            except RuntimeError:
-                pass
-            self._preview_loader.requestInterruption()
-            self._preview_loader.wait(2000)
+            from src.ui import threads as _threads       # v6.7.3: sin congelar la ventana esperando al hilo anterior
+            _threads.retire(self._preview_loader)
         self._preview_loader = WaveformLoader(path)
         self._preview_loader.finished.connect(self._on_preview_loaded)
         self._preview_loader.start()
@@ -381,11 +373,9 @@ class WaveformWidget(QWidget):
                     ldr.finished.disconnect()
                 except Exception:
                     pass
-                ldr.requestInterruption()
-                ldr.wait(400)
-                if ldr.isRunning():
-                    ldr.terminate()
-                    ldr.wait(200)
+                # v6.7.3: nunca terminate() (en Windows deja cerrojos cogidos y la app se cuelga)
+                from src.ui import threads as _threads
+                _threads.retire(ldr)
 
     def set_sections(self, sections, plan_segments=None):
         """Asigna secciones del análisis original y los segmentos del plan."""

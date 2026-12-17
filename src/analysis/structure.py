@@ -26,9 +26,9 @@ from enum import Enum
 from typing import List
 
 import numpy as np
-import librosa
-import scipy.signal
-from scipy.ndimage import gaussian_filter1d
+from src.lazylib import librosa, lazy_function     # v6.7.3: carga perezosa (arranque más rápido)
+import scipy
+gaussian_filter1d = lazy_function("scipy.ndimage", "gaussian_filter1d")
 
 from .bpm import BeatGrid, SR_ANALYSIS, HOP_LENGTH
 

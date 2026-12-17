@@ -18,7 +18,7 @@ import math
 from typing import Optional, Tuple
 
 import numpy as np
-import scipy.signal
+import scipy                              # v6.7.3: scipy.signal se carga al usarse
 
 
 def make_rate_envelope(

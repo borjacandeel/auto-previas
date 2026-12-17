@@ -56,7 +56,7 @@ def probe(path: str) -> dict:
 def _decode_with_ffmpeg(ffmpeg: str, src: str, dst: str) -> None:
     """Decodifica cualquier formato a WAV PCM de 24 bits conservando frecuencia y canales."""
     res = subprocess.run([ffmpeg, "-y", "-v", "error", "-i", src, "-vn", "-c:a", "pcm_s24le", dst],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900)
     if res.returncode != 0 or not Path(dst).exists():
         raise RuntimeError("No se pudo leer el audio: " + res.stderr.decode("utf-8", "ignore").strip()[-200:])
 
@@ -410,7 +410,7 @@ def sign_track(
                 if v is not None and str(v).strip():
                     cmd += ["-metadata", f"{k}={str(v).strip()}"]
             cmd.append(str(target))
-            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900)
             if res.returncode != 0 or not target.exists():
                 target.unlink(missing_ok=True)
                 raise RuntimeError("No se pudo guardar el archivo: " + res.stderr.decode("utf-8", "ignore").strip()[-200:])

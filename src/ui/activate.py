@@ -249,15 +249,8 @@ class ActivationDialog(QDialog):
         """Cerrar con la verificación en marcha: un QThread destruido en ejecución cierra toda la app."""
         w = self._worker
         if w is not None and w.isRunning():
-            try:
-                w.done.disconnect()
-            except (RuntimeError, TypeError):
-                pass
-            w.setParent(None)
-            keep = getattr(ActivationDialog, "_orphans", [])
-            keep.append(w)
-            ActivationDialog._orphans = keep
-            w.finished.connect(lambda *_a, x=w: keep.remove(x) if x in keep else None)
+            from src.ui import threads as _threads
+            _threads.retire(w, signals=("done",))
         super().done(r)
 
     def _on_done(self, ok: bool, edition: str, error: str):
