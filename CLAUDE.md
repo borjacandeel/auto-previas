@@ -163,4 +163,4 @@ Cada vez que se complete un cambio, mejora o corrección solicitada por el usuar
 - **v6.7.1 (2026-11-30):** arreglado «QtMultimedia no está disponible» en Windows: el modo seguro de `winguard` apagaba el reproductor (actualizar contaba como cierre). **Regla:** el modo seguro nunca apaga el audio; el estado se reinicia en cada versión; el arranque se marca bueno a los 15 s.
 - **PENDIENTE (2026-11-30, el usuario lo eligió; aplicar cuando lo pida):** estética **«Carbón Neón»** — negro puro, bordes con tono rojo oscuro y **bordes redondeados en botones y tarjetas** (más que ahora), manteniendo los colores de Radical y sin mover nada. Detalle en `progreso.md`.
 - **Regla aprendida (2026-11-30, v6.7.2):** cada edición (Basic/Plus/Demo) se actualiza SOLO con su propio instalador (`updater_core.installer_asset_name`, edición horneada). Si se añade otra edición, añadirla ahí y en el CI. **v6.7.2 PUBLICADA (run 107).**
-
+- **Pruebas en Windows real (confirmado por el usuario, 2026-12-17): OK** — sonido (v6.7.1+) y la Demo se actualiza con el instalador de la Demo (v6.7.2). Ya no están pendientes.

@@ -144,7 +144,7 @@ Inicio → **② Tu previa** (onda, cortes, efectos, duración, cómo empieza/ac
 
 ## 9. PENDIENTES
 ### Del usuario (recordar solo si viene al caso)
-- Probar en Windows real el audio (v6.7.1+) y que la Demo se actualiza con la Demo (v6.7.2).
+- ~~Probar en Windows real el audio y la actualización de la Demo~~ **HECHO (2026-12-17, OK).**
 - Usuarios de la Demo que instalaron Basic por error: reinstalar la Demo.
 - Revocar tokens de Cloudflare compartidos.
 - Hacer públicos los productos de 12 meses si aún no lo están; compra de prueba por edición.
