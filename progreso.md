@@ -2442,3 +2442,4 @@ Petición del usuario: «auditoría completa línea a línea… en Windows se qu
 - `src/main.py`: el aviso modal no se abre nunca con `pytest` cargado.
 - `tests/conftest.py`: fixture `_excepciones_en_slots` (excepciones de slots → aviso `RuntimeWarning` en el resumen de pytest, nunca una ventana). Así se verán en el log del CI.
 - Tests: `tests/test_v682_temporizadores.py` (3: fallan sin el arreglo). Suite completa por el lanzador OK; selftest plus/basic/demo OK; PDF v6.8.2.
+- **v6.8.2 PUBLICADA (run 112, 2026-12-18):** 15 archivos (Mac 217 MB, Windows 156 MB, SHA256SUMS, 2 PDF), selftest OK en las 6 compilaciones, CI ~54 min sin reintentos. Tests de Windows de nuevo en ~5 min (antes 19 min con cuelgue cortado).
