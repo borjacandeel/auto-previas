@@ -102,5 +102,79 @@ def _reproductor_sin_audio_real(request, monkeypatch):
         pass
 
 
+@pytest.fixture(autouse=True)
+def _liberar_ventanas_al_acabar(monkeypatch):
+    """Al acabar cada test se destruyen las ventanas que dejó vivas.
+
+    `deleteLater()` + `processEvents()` NO destruye nada fuera de un bucle de eventos: la suite acumulaba ~20 000 widgets
+    y ~1 500 ventanas. En el runner de Windows eso agota los recursos del sistema (ventanas nativas) y Qt cerraba de golpe
+    el proceso hacia el final de la suite (siempre en tests de interfaz cualquiera). Depende de `monkeypatch` para
+    limpiar ANTES de que se deshagan los parches del test."""
+    yield
+    try:
+        from PySide6.QtCore import QCoreApplication, QEvent, QThread
+        from PySide6.QtWidgets import QApplication
+    except Exception:
+        return
+    app = QApplication.instance()
+    if app is None:
+        return
+    try:
+        from src.ui import threads as _threads
+    except Exception:
+        _threads = None
+    try:
+        from pyqtgraph import GraphicsView as _GV
+    except Exception:
+        _GV = None
+    for w in list(app.topLevelWidgets()):
+        try:
+            for t in w.findChildren(QThread):           # destruir un QThread en marcha cierra el proceso
+                if t.isRunning():
+                    if _threads is not None:
+                        _threads.retire(t)
+                    else:
+                        t.setParent(None)
+            if _GV is not None:                          # pyqtgraph: vaciar la escena antes de destruir la vista
+                for gv in w.findChildren(_GV):
+                    try:
+                        gv.close()
+                    except Exception:
+                        pass
+            w.hide()
+            w.deleteLater()
+        except RuntimeError:                            # ya destruida
+            pass
+    try:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app.processEvents()
+    except Exception:
+        pass
+
+
+_SALIDA: dict = {}
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    """Los hilos retirados (p. ej. la comprobación de actualizaciones) deben acabar antes de cerrar Python: destruir un
+    QThread en marcha aborta el proceso («QThread: Destroyed while thread is still running»)."""
+    try:
+        from src.ui import threads as _threads
+        if not _threads.wait_all(30000):
+            _SALIDA["rc"] = int(exitstatus)
+    except Exception:
+        pass
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_unconfigure(config):
+    if "rc" in _SALIDA:                                  # aún quedan hilos: salir sin destruirlos (como la app)
+        import sys
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(_SALIDA["rc"])
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "audio_real: usa el reproductor de audio real en lugar del falso")
