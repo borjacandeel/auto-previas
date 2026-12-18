@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v6.8.1-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v6.8.2-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -330,7 +330,11 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v6.8.1] — 2026-12-17 (Primer análisis más rápido)
+#### 🟢 [v6.8.2] — 2026-12-18 (Más fiable en Windows)
+- Corregido que en Windows pudiera salir «Error crítico» al cerrar una ventana mientras se animaba.
+- Pruebas automáticas previas a cada versión más fiables en Windows.
+
+#### [v6.8.1] — 2026-12-17 (Primer análisis más rápido)
 - El motor se prepara en segundo plano al abrir la app y lo guarda: el primer tema de cada sesión se analiza ~3 s antes.
 
 #### [v6.8.0] — 2026-12-17 (Más rápida y sin cuelgues)

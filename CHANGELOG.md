@@ -3,6 +3,14 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.8.2] - 2026-12-18
+
+### Corregido
+- **Windows: ya no puede salir una ventana de «Error crítico» por cerrar algo muy deprisa.** Si cerrabas una ventana (o el recorrido de bienvenida) justo mientras su animación de entrada seguía en marcha, la animación intentaba terminar sobre algo que ya no existía. Ahora, si la ventana ya se cerró, la animación simplemente no se hace.
+
+### Cambiado
+- Las pruebas automáticas que se hacen antes de publicar cada versión son más fiables en Windows (antes a veces se cortaban solas o se quedaban paradas y retrasaban las actualizaciones). La app no cambia por esto.
+
 ## [6.8.1] - 2026-12-17
 
 ### Cambiado

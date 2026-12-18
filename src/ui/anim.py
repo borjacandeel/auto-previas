@@ -173,7 +173,7 @@ def pulse_border(widget: QWidget, base_qss: str, hot_qss: str, ms: int = 220) ->
         widget.setStyleSheet(base_qss)
         return
     widget.setStyleSheet(hot_qss)
-    QTimer.singleShot(ms, lambda: widget.setStyleSheet(base_qss))
+    QTimer.singleShot(ms, widget, lambda: widget.setStyleSheet(base_qss))   # no salta si el widget ya no existe
 
 
 # ═══════════════════════════ 4.1: animaciones por toda la app ═══════════════════════════
@@ -426,7 +426,7 @@ class DialogFx(QObject):
                         if w is not None and w.graphicsEffect() is None:
                             kids.append(w)
                 if kids:
-                    QTimer.singleShot(60, lambda ks=kids: stagger_fade_in([k for k in ks if k.isVisible()], step_ms=45, ms=240))
+                    QTimer.singleShot(60, obj, lambda ks=kids: stagger_fade_in([k for k in ks if k.isVisible()], step_ms=45, ms=240))
             except RuntimeError:
                 pass
         return False

@@ -801,7 +801,7 @@ class OnboardingTour(QObject):
         self._active_after = st.after
         from src.ui import anim
         wait = 380 if (st.before and anim.enabled()) else 60          # deja terminar el despliegue de paneles
-        QTimer.singleShot(wait, lambda i=idx, d=direction: self._present(i, d))
+        QTimer.singleShot(wait, self, lambda i=idx, d=direction: self._present(i, d))
 
     def _present(self, idx: int, direction: int):
         if self._overlay is None or idx != self._i:

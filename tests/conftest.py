@@ -102,6 +102,25 @@ def _reproductor_sin_audio_real(request, monkeypatch):
         pass
 
 
+@pytest.fixture(autouse=True)
+def _excepciones_en_slots(monkeypatch):
+    """Una excepción dentro de un slot de Qt llega a `sys.excepthook`. El de la app (lo instala `src/main.py` al
+    importarse) abre en Windows una ventana modal (MessageBoxW) que en el CI dejaba colgada la suite. Aquí se anota y
+    sale como aviso en el resumen de pytest (se ve en el log del CI sin bloquear nada)."""
+    import sys
+    import traceback
+    vistas = []
+
+    def hook(t, v, tb):
+        vistas.append("".join(traceback.format_exception(t, v, tb)))
+
+    monkeypatch.setattr(sys, "excepthook", hook)
+    yield
+    import warnings
+    for txt in vistas:
+        warnings.warn("Excepción en un slot de Qt:\n" + txt, RuntimeWarning)
+
+
 _HILOS: list = []
 
 

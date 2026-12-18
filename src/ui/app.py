@@ -4554,7 +4554,7 @@ class ResultPanel(QWidget):
         for r in range(n):
             tbl.setRowHidden(r, True)
         for r in range(n):
-            QTimer.singleShot(r * 35, lambda row=r: tbl.setRowHidden(row, False))
+            QTimer.singleShot(r * 35, tbl, lambda row=r: tbl.setRowHidden(row, False))   # nada si ya no existe
 
     # ── Pestaña de Curva de BPM ───────────────────────────────────────────
 
@@ -6177,7 +6177,7 @@ class MainWindow(QMainWindow):
         self._dest_page.set_track(Path(name).stem, " · ".join(bits), rms)
         # la onda se carga en segundo plano: se vuelve a pintar cuando llega
         for ms in (600, 1500, 3500):
-            QTimer.singleShot(ms, lambda: self._dest_page.wave.set_envelope(getattr(getattr(r, "_waveform", None), "_source_rms", [])))
+            QTimer.singleShot(ms, self._dest_page.wave, lambda: self._dest_page.wave.set_envelope(getattr(getattr(r, "_waveform", None), "_source_rms", [])))
 
     def _on_error(self, msg: str):
         self._stop_dots()

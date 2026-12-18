@@ -101,7 +101,8 @@ def _global_exception_handler(exc_type, exc_value, exc_tb):
     _log_startup(f"FATAL UNHANDLED EXCEPTION:\n{err_text}")
     # Un error repetido (un temporizador, un repintado) no debe abrir una avalancha de ventanas: máx. 2 avisos por sesión
     _global_exception_handler.shown = getattr(_global_exception_handler, "shown", 0) + 1
-    if sys.platform == "win32" and _global_exception_handler.shown <= 2:
+    # (en las pruebas automáticas nunca: una ventana modal sin nadie delante deja colgado todo)
+    if sys.platform == "win32" and _global_exception_handler.shown <= 2 and "pytest" not in sys.modules:
         try:
             import ctypes
             ctypes.windll.user32.MessageBoxW(

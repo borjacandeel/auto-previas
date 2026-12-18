@@ -720,7 +720,7 @@ class PlayerWidget(QWidget):
             self._player.play()
             ms = int(time_sec * 1000)
             # Windows (WMF): un salto justo antes de «play» a veces se pierde; se repite si no ha llegado
-            QTimer.singleShot(120, lambda ms=ms: (abs(self._player.position() - ms) > 400 and self._player.position() < ms)
+            QTimer.singleShot(120, self, lambda ms=ms: (abs(self._player.position() - ms) > 400 and self._player.position() < ms)
                               and self._player.setPosition(ms))
         else:
             self._pending_seek = float(time_sec)
