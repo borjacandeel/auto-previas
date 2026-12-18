@@ -27,6 +27,15 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+def _trim_log(path) -> None:
+    """v6.8.3: los registros no crecen sin fin (se queda lo reciente). Nunca falla ni impide escribir el registro."""
+    try:
+        from src.logutil import trim
+        trim(path)
+    except Exception:
+        pass
+
+
 def _log_startup(msg: str):
     ts = time.strftime('%Y-%m-%d %H:%M:%S')
     formatted = f"[{ts}] {msg}"
@@ -38,6 +47,7 @@ def _log_startup(msg: str):
         try:
             _ld = Path.home() / "Library" / "Logs" / "AutoPrevias"
             _ld.mkdir(parents=True, exist_ok=True)
+            _trim_log(_ld / "startup.log")
             with open(_ld / "startup.log", "a", encoding="utf-8", errors="replace") as _f:
                 _f.write(formatted + "\n")
         except Exception:
@@ -54,6 +64,7 @@ def _log_startup(msg: str):
         for target in targets:
             try:
                 target.parent.mkdir(parents=True, exist_ok=True)
+                _trim_log(target)
                 with open(target, "a", encoding="utf-8", errors="replace") as f:
                     f.write(formatted + "\n")
                     f.flush()
@@ -71,6 +82,7 @@ try:
     else:
         _fh_dir = Path.home() / ".local" / "share" / "autoprevias"
     _fh_dir.mkdir(parents=True, exist_ok=True)
+    _trim_log(_fh_dir / "crash.log")
     _fh_file = open(_fh_dir / "crash.log", "a", encoding="utf-8", buffering=1)
     _fh_file.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} arranque pid={os.getpid()} =====\n")
     faulthandler.enable(file=_fh_file, all_threads=True)

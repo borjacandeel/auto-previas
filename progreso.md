@@ -2443,3 +2443,22 @@ Petición del usuario: «auditoría completa línea a línea… en Windows se qu
 - `tests/conftest.py`: fixture `_excepciones_en_slots` (excepciones de slots → aviso `RuntimeWarning` en el resumen de pytest, nunca una ventana). Así se verán en el log del CI.
 - Tests: `tests/test_v682_temporizadores.py` (3: fallan sin el arreglo). Suite completa por el lanzador OK; selftest plus/basic/demo OK; PDF v6.8.2.
 - **v6.8.2 PUBLICADA (run 112, 2026-12-18):** 15 archivos (Mac 217 MB, Windows 156 MB, SHA256SUMS, 2 PDF), selftest OK en las 6 compilaciones, CI ~54 min sin reintentos. Tests de Windows de nuevo en ~5 min (antes 19 min con cuelgue cortado).
+
+## Sesión 92 — v6.8.3: auditoría completa + análisis ~20 % más rápido (2026-12-18)
+Petición del usuario: «audita todo el codigo y mejora la app aun mas y optimiza y hazla profesional».
+
+**Bugs corregidos (auditoría):**
+- `src/ui/about.py` `LicenseDialog` tenía DOS métodos `done`: el segundo pisaba al primero y el hilo de la fecha de caducidad (`_term_thread`) nunca se retiraba → cierre brusco al cerrar ⚙ Licencia deprisa. Fusionados en uno que retira `_term_thread` y `_checker`. Test AST nuevo: ninguna clase define dos veces el mismo método.
+- `src/ui/sign_track.py`: Esc no pasa por `closeEvent` → nuevo `done()` que también retira el hilo de firma (`_retire_worker`).
+- `MainWindow._cleanup_threads` incluye ahora `_update_checker` (antes se destruía en marcha al salir).
+- `src/ui/modal.py` (`run(dlg)`): ejecuta `exec()` y libera el diálogo con `deleteLater()` en un `finally`. Usado en vídeo, actualización, lote, atajos, historial, bienvenida, licencia, caducada/activación y guardar ajustes (antes cada diálogo cerrado quedaba en memoria).
+- `src/logutil.py` (`trim`): recorta una vez por proceso los registros de más de 1 MB dejando los últimos ~256 KB desde una línea completa (escritura atómica). Aplicado a startup.log, crash.log, log de actualización, `autoprevias_ssl.log`, log de FFmpeg y log de descarga de FFmpeg.
+- ruff: 57 imports sin usar y 20 f-strings sin variables se dejan (quitar imports puede romper la carga perezosa); `app.py:207` F821 es falso positivo.
+
+**Optimización (resultados idénticos, con tests de equivalencia):**
+- Perfilado: tras calentar el motor, el primer análisis completo gastaba ~8,7 s (1 hilo) en `scipy.ndimage.rank_filter`: los dos filtros de mediana de HPSS con kernel (1,31) y (31,1) usan el camino 2D genérico de SciPy.
+- `src/analysis/fastdsp.py`: `_lines_ok` + `_median_lines` → cada fila/columna se filtra con el camino 1D de SciPy (`_rank_filter_1d`), ~10× más rápido y bit a bit idéntico. Ese camino NO suelta el GIL, así que va en un solo hilo (en hilos era más lento). Condiciones: kernel en una sola dirección, float32/float64, líneas ≥ 2×kernel y todo finito; si no, el filtro de siempre.
+- Medido (tema de 240 s, 4 CPU, motor caliente): análisis completo 9,87 s → 7,74 s (−22 %). BPM, beats y secciones idénticos (JSON comparado). En equipos con menos núcleos la ganancia es mayor.
+- `src/engine/audio_io.py`: `load_audio_file` recuerda la última pista mono decodificada (clave: ruta, mtime_ns, tamaño, sr, dtype; máx. 60 MB; devuelve copias; si dos hilos la piden a la vez solo uno decodifica). La onda (`WaveformLoader`) se carga justo después del análisis con los mismos parámetros → pasa de ~0,4 s (más en equipos lentos) a ~3 ms. `clear_audio_cache()`; `tests/conftest.py` la vacía antes/después de cada test.
+
+**Tests:** `tests/test_v683_auditoria.py` (9: métodos duplicados, hilo de licencia, update checker, `modal.run`, `SignTrackDialog.done`, `logutil.trim`, caché de audio idéntica/copias, archivo cambiado, dos hilos = una decodificación) y `tests/test_perf.py::test_mediana_linea_a_linea_es_identica_en_casos_limite` (ceros, empates, inf, NaN, orden Fortran, líneas cortas). Suite completa: 529 passed, 2 skipped. Selftest plus/basic/demo OK. PDF regenerados (v6.8.3, sin GitHub).

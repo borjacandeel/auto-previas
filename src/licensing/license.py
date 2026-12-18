@@ -95,6 +95,8 @@ def _ssl_log(msg: str) -> None:
     try:
         import os, tempfile, time as _t
         log = os.path.join(tempfile.gettempdir(), "autoprevias_ssl.log")
+        from src.logutil import trim
+        trim(log)
         with open(log, "a", encoding="utf-8") as f:
             f.write(f"[{_t.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
     except Exception:

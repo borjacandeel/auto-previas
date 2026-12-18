@@ -243,6 +243,8 @@ def get_ffmpeg_path() -> str | None:
                 pass
         try:                                   # deja un registro para poder diagnosticarlo si de verdad falta
             import tempfile
+            from src.logutil import trim
+            trim(Path(tempfile.gettempdir()) / "autoprevias_ffmpeg.log")
             with open(Path(tempfile.gettempdir()) / "autoprevias_ffmpeg.log", "a", encoding="utf-8") as f:
                 f.write(f"FFmpeg no encontrado. exe={sys.executable} argv0={sys.argv[0]} root={root_dir}\n")
                 f.write("  buscado en: " + "; ".join(str(c) for c in bundle_candidates[:20]) + "\n")

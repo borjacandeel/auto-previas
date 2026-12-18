@@ -11,6 +11,7 @@ import logging
 import os
 from pathlib import Path
 import struct
+import threading
 from typing import Optional, Tuple
 
 import numpy as np
@@ -162,7 +163,70 @@ def repair_wav_header_if_needed(path: str) -> bool:
         return False
 
 
+# ── v6.8.3: memoria de la última pista mono decodificada ──────────────────────
+# El análisis decodifica el tema a 22 050 Hz mono y, justo al terminar, la onda vuelve a pedir EXACTAMENTE lo mismo:
+# se guarda la última decodificación (solo mono, con frecuencia fija y hasta ~60 MB) y la segunda petición recibe una
+# copia al instante. Si el archivo cambia (fecha o tamaño), no se reutiliza. Resultado idéntico al de decodificar.
+_MONO_CACHE_MAX_BYTES = 60 * 1024 * 1024
+_MONO_LOCK = threading.Lock()
+_MONO_CACHE: dict = {}
+_MONO_GATES: dict = {}
+
+
+def _mono_key(path: str, sr: int, dtype) -> tuple:
+    st = os.stat(path)
+    return (os.path.abspath(path), st.st_mtime_ns, st.st_size, int(sr), np.dtype(dtype).str)
+
+
+def clear_audio_cache() -> None:
+    """Olvida la última pista decodificada (libera su memoria)."""
+    with _MONO_LOCK:
+        _MONO_CACHE.clear()
+
+
 def load_audio_file(
+    path: str,
+    sr: Optional[int] = None,
+    mono: bool = True,
+    dtype: np.dtype = np.float32,
+) -> Tuple[np.ndarray, int]:
+    """Igual que `_load_audio_file_uncached`, pero reutiliza la última decodificación mono (ver arriba).
+    Si dos hilos piden la misma pista a la vez, solo uno la decodifica y el otro espera su resultado."""
+    if not mono or sr is None:
+        return _load_audio_file_uncached(path, sr=sr, mono=mono, dtype=dtype)
+    try:
+        key = _mono_key(path, sr, dtype)
+    except (OSError, TypeError, ValueError):
+        return _load_audio_file_uncached(path, sr=sr, mono=mono, dtype=dtype)
+    with _MONO_LOCK:
+        hit = _MONO_CACHE.get(key)
+        if hit is not None:
+            return hit[0].copy(), hit[1]
+        gate = _MONO_GATES.setdefault(key, threading.Lock())
+    with gate:
+        with _MONO_LOCK:
+            hit = _MONO_CACHE.get(key)
+            if hit is not None:
+                return hit[0].copy(), hit[1]
+        try:
+            y, out_sr = _load_audio_file_uncached(path, sr=sr, mono=mono, dtype=dtype)
+            try:
+                key_after = _mono_key(path, sr, dtype)      # la reparación de cabecera WAV puede cambiar la fecha
+            except OSError:
+                key_after = None
+            with _MONO_LOCK:
+                _MONO_CACHE.clear()
+                if key_after is not None and y.ndim == 1 and y.nbytes <= _MONO_CACHE_MAX_BYTES:
+                    _MONO_CACHE[key_after] = (y, out_sr)
+                    if key_after != key:
+                        _MONO_CACHE[key] = (y, out_sr)
+            return y.copy(), out_sr
+        finally:
+            with _MONO_LOCK:
+                _MONO_GATES.pop(key, None)
+
+
+def _load_audio_file_uncached(
     path: str,
     sr: Optional[int] = None,
     mono: bool = True,

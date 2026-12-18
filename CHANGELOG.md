@@ -3,6 +3,19 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.8.3] - 2026-12-18
+
+### Cambiado
+- **Analizar un tema va más rápido** (en torno a 2 segundos menos en un tema de 4 minutos, un 20 % largo; en ordenadores con pocos núcleos, todavía más). La parte más lenta del análisis se hace ahora de una forma mucho más eficiente. El BPM, los cortes y las secciones salen exactamente iguales que antes.
+- **La onda del tema aparece al instante** al terminar el análisis: ya no vuelve a leer el archivo de audio, aprovecha el que acaba de leer el análisis.
+- Los registros internos de la app (los que sirven para arreglar problemas) ya no crecen sin límite: cuando se hacen muy grandes, se guardan solo las últimas líneas.
+
+### Corregido
+- Cerrar muy deprisa la ventana ⚙ Licencia mientras comprobaba la fecha de caducidad podía cerrar la app de golpe. Ya no.
+- Salir de «Firmar tema» con la tecla Esc mientras se estaba firmando podía cerrar la app de golpe. Ya no.
+- Cerrar AutoPrevias justo cuando estaba buscando actualizaciones podía terminar con un cierre brusco. Ya no.
+- Las ventanas que se abren y se cierran (vídeo, lote, historial, atajos, licencia, guardar ajustes…) ahora se borran de la memoria al cerrarlas: la app gasta menos memoria si la tienes abierta mucho rato.
+
 ## [6.8.2] - 2026-12-18
 
 ### Corregido

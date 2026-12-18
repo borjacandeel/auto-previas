@@ -3200,7 +3200,8 @@ class ResultPanel(QWidget):
             return
         from src.ui.video_custom import VideoCustomDialog
         dlg = VideoCustomDialog(self._video_custom, self, sample=self._video_sample())
-        if dlg.exec():
+        from src.ui import modal
+        if modal.run(dlg):
             self._video_custom = dlg.result_custom()
             self._save_video_custom()
         self._sync_look_combo()
@@ -6372,7 +6373,8 @@ class MainWindow(QMainWindow):
                 _ed = _get_baked_edition() or get_edition()
             except Exception:
                 _ed = get_edition()
-            UpdateDialog(info, __version__, _ed, parent=self).exec()
+            from src.ui import modal
+            modal.run(UpdateDialog(info, __version__, _ed, parent=self))
         except Exception:
             pass
         finally:
@@ -6456,7 +6458,8 @@ class MainWindow(QMainWindow):
         try:
             from src.ui.batch import BatchDialog
             dlg = BatchDialog(initial_files=initial_files, parent=self)
-            dlg.exec()
+            from src.ui import modal
+            modal.run(dlg)
         except Exception as ex:
             self._set_progress(0, "❌ Error abriendo Modo Lote: {err}", err=str(ex))
 
@@ -6549,7 +6552,8 @@ class MainWindow(QMainWindow):
 
     def _show_shortcuts(self):
         from src.ui.shortcuts import ShortcutsDialog
-        ShortcutsDialog(self).exec()
+        from src.ui import modal
+        modal.run(ShortcutsDialog(self))
 
     def _open_history_dialog(self):
         from src.ui.history_dialog import HistoryDialog
@@ -6557,7 +6561,8 @@ class MainWindow(QMainWindow):
         dlg.reopen_requested.connect(self._reopen_project)
         dlg.open_track_requested.connect(self._load_file)
         dlg.reveal_requested.connect(self._reveal_in_os)
-        dlg.exec()
+        from src.ui import modal
+        modal.run(dlg)
 
     def _reopen_project(self, entry: dict):
         src = entry.get("source") or ""
@@ -6600,7 +6605,8 @@ class MainWindow(QMainWindow):
         if not tour.should_offer_onboarding(load_cfg()):
             return
         dlg = tour.WelcomeDialog(self)
-        dlg.exec()
+        from src.ui import modal
+        modal.run(dlg)
         tour.mark_onboarding_done(self._cfg)
         if dlg.choice == "tour":
             self.start_tour()
@@ -6653,7 +6659,8 @@ class MainWindow(QMainWindow):
         dlg.tour_requested.connect(lambda: QTimer.singleShot(0, self.start_tour))
         dlg.update_found.connect(found.append)
         dlg.license_removed.connect(lambda: QTimer.singleShot(0, self.close))
-        dlg.exec()
+        from src.ui import modal
+        modal.run(dlg)
         if found:
             self._on_update_available(found[0])
 
@@ -6763,7 +6770,9 @@ class MainWindow(QMainWindow):
     def _cleanup_threads(self):
         # v6.7.3: nunca terminate() (en Windows deja cerrojos cogidos y la app se queda colgada al cerrar)
         from src.ui import threads as _threads
-        for worker_name in ["_worker", "_export_worker"]:
+        # v6.8.3: también la comprobación de actualizaciones (hija de la ventana: si seguía consultando al cerrar la app,
+        # Qt la destruía en marcha y la app se cerraba de golpe en vez de salir limpia)
+        for worker_name in ["_worker", "_export_worker", "_update_checker"]:
             w = getattr(self, worker_name, None)
             if w and w.isRunning():
                 _threads.retire(w)

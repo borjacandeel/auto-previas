@@ -89,6 +89,35 @@ def test_filtro_de_mediana_en_paralelo_es_identico():
             assert np.array_equal(fastdsp.parallel_median_filter(S, size, workers=w), ref)
 
 
+def test_mediana_linea_a_linea_es_identica_en_casos_limite():
+    """v6.8.3: el camino rápido (mediana 1D por fila/columna) debe dar EXACTAMENTE lo mismo que el filtro 2D de SciPy,
+    también con ceros, empates, valores repetidos, infinitos, NaN, arrays en orden Fortran (así sale la STFT) y líneas
+    más cortas que el kernel (esas vuelven al filtro de siempre)."""
+    from scipy.ndimage import median_filter
+    rng = np.random.default_rng(7)
+    casos = [
+        np.abs(rng.standard_normal((1025, 300))).astype(np.float32),
+        np.asfortranarray(np.abs(rng.standard_normal((257, 180))).astype(np.float32)),
+        np.zeros((70, 90), np.float32),
+        rng.integers(0, 3, (64, 100)).astype(np.float32),
+        np.repeat(rng.random((1, 120)), 40, axis=0).astype(np.float32),
+        rng.random((80, 75)),                                   # float64
+        rng.random((3, 200)).astype(np.float32),                # columnas más cortas que el kernel
+        rng.random((200, 3)).astype(np.float32),                # filas más cortas que el kernel
+    ]
+    con_inf = rng.random((90, 90)).astype(np.float32); con_inf[5, 6] = np.inf; casos.append(con_inf)
+    con_nan = rng.random((90, 90)).astype(np.float32); con_nan[7, 8] = np.nan; casos.append(con_nan)
+    for S in casos:
+        for k in (31, 5, 3):
+            for size in ((1, k), (k, 1)):
+                ref = median_filter(S, size=size, mode="reflect")
+                for w in (1, 3):
+                    got = fastdsp.parallel_median_filter(S, size, workers=w)
+                    assert np.array_equal(got, ref, equal_nan=True), (S.shape, S.dtype, size, w)
+    assert fastdsp._lines_ok(casos[0], (1, 31)) and fastdsp._lines_ok(casos[1], (31, 1))
+    assert not fastdsp._lines_ok(con_nan, (1, 31)) and not fastdsp._lines_ok(casos[6], (31, 1))
+
+
 @pytest.mark.parametrize("margin", [1.0, 3.0])
 def test_hpss_compartido_es_identico_a_librosa(margin):
     import librosa

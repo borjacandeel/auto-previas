@@ -232,3 +232,16 @@ def pytest_unconfigure(config):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "audio_real: usa el reproductor de audio real en lugar del falso")
+
+
+@pytest.fixture(autouse=True)
+def _audio_decodificado_limpio():
+    """v6.8.3: `load_audio_file` recuerda la última pista mono decodificada; cada test empieza sin ella."""
+    try:
+        from src.engine.audio_io import clear_audio_cache
+    except Exception:
+        yield
+        return
+    clear_audio_cache()
+    yield
+    clear_audio_cache()

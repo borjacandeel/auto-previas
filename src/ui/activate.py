@@ -379,12 +379,13 @@ def run_expired_flow(parent=None, edition: str = "", expired_on: str = "") -> st
     Si cierra el panel de activación sin activar, vuelve al menú (no se puede seguir sin una licencia en regla).
     """
     while True:
+        from src.ui import modal
         menu = ExpiredDialog(parent, edition=edition, expired_on=expired_on)
-        if menu.exec() != ExpiredDialog.ENTER_KEY:
+        if modal.run(menu) != ExpiredDialog.ENTER_KEY:
             return None
         dlg = ActivationDialog(parent, reason="term_ended")
         got: list = []
         dlg.activated.connect(got.append)
-        dlg.exec()
+        modal.run(dlg)
         if got:
             return got[0]

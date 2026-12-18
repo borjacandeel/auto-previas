@@ -305,13 +305,6 @@ class LicenseDialog(QDialog):
         self._term_thread.done.connect(self._refresh)
         self._term_thread.start()
 
-    def done(self, r):                     # la consulta en curso no debe sobrevivir al diálogo
-        t = getattr(self, "_term_thread", None)
-        if t is not None and t.isRunning():
-            from src.ui import threads as _threads      # v6.7.3: antes la ventana se congelaba hasta 9 s
-            _threads.retire(t)
-        super().done(r)
-
     @staticmethod
     def _separator() -> QFrame:
         sep = QFrame()
@@ -497,7 +490,11 @@ class LicenseDialog(QDialog):
             self.accept()
 
     def done(self, result):
-        if self._checker is not None and self._checker.isRunning():
-            from src.ui import threads as _threads
-            _threads.retire(self._checker, signals=("update_available", "check_done"))
+        """Ninguna consulta en curso (caducidad de la licencia, actualizaciones) sobrevive al diálogo.
+        v6.8.3: antes había DOS `done` en esta clase y el segundo anulaba al primero: la consulta de caducidad seguía
+        viva como hija del diálogo y, al destruirse este, Qt cerraba la app («QThread destroyed while running»)."""
+        from src.ui import threads as _threads
+        for t in (getattr(self, "_term_thread", None), getattr(self, "_checker", None)):
+            if t is not None and t.isRunning():
+                _threads.retire(t)
         super().done(result)

@@ -165,7 +165,8 @@ class PresetBar(QWidget):
     def _on_save(self):
         from src.presets import list_presets
         dlg = SavePresetDialog(list_presets(), self.current_name(), parent=self.window())
-        if dlg.exec():
+        from src.ui import modal
+        if modal.run(dlg):
             name, sig, style = dlg.result_values()
             self.save_requested.emit(name, sig, style)
 

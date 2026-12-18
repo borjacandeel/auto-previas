@@ -135,6 +135,8 @@ def log_update_error(detail: str) -> None:
     try:
         import tempfile, time
         path = Path(tempfile.gettempdir()) / "autoprevias_update.log"
+        from src.logutil import trim
+        trim(path)
         with open(path, "a", encoding="utf-8") as f:
             f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {detail}\n")
     except Exception:

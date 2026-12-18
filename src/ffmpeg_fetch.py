@@ -32,6 +32,8 @@ def cache_target() -> Path:
 def _log(msg: str) -> None:
     try:
         import tempfile
+        from src.logutil import trim
+        trim(Path(tempfile.gettempdir()) / "autoprevias_ffmpeg.log")
         with open(Path(tempfile.gettempdir()) / "autoprevias_ffmpeg.log", "a", encoding="utf-8") as f:
             f.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}\n")
     except Exception:

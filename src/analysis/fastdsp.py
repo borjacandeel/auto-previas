@@ -54,9 +54,37 @@ def pmap(fns: Sequence[Callable], workers: int | None = None) -> list:
         return [f.result() for f in futs]
 
 
+def _lines_ok(S: np.ndarray, size: tuple) -> bool:
+    """¿Se puede filtrar línea a línea con el camino rápido 1D de SciPy dando EXACTAMENTE lo mismo?
+    Solo con un kernel en una dirección, líneas bastante más largas que el kernel y valores finitos."""
+    if S.ndim != 2 or sum(1 for s in size if s == 1) != 1 or S.dtype not in (np.float32, np.float64):
+        return False
+    k = int(max(size))
+    filt_axis = 1 if size[0] == 1 else 0
+    return k >= 1 and S.shape[filt_axis] >= 2 * k and S.shape[1 - filt_axis] >= 1 and bool(np.isfinite(S).all())
+
+
+def _median_lines(S: np.ndarray, size: tuple, out: np.ndarray, a: int, b: int) -> None:
+    """v6.8.3: mediana de cada fila (o columna) por separado. SciPy tiene un algoritmo 1D ~10× más rápido que su
+    filtro 2D con un kernel (1, k) o (k, 1), y el resultado es idéntico (es la misma mediana con el mismo «reflect»)."""
+    k = int(max(size))
+    if size[0] == 1:                                     # filtra a lo largo de cada fila
+        for i in range(a, b):
+            out[i] = median_filter(np.ascontiguousarray(S[i]), size=k, mode="reflect")
+    else:                                                # filtra a lo largo de cada columna
+        for j in range(a, b):
+            out[:, j] = median_filter(np.ascontiguousarray(S[:, j]), size=k, mode="reflect")
+
+
 def parallel_median_filter(S: np.ndarray, size: tuple, workers: int | None = None) -> np.ndarray:
     """Igual que scipy.ndimage.median_filter(S, size=size, mode='reflect') pero repartido en hilos.
-    Solo se trocea a lo largo de un eje con tamaño 1 (filas o columnas independientes) → resultado idéntico."""
+    Solo se trocea a lo largo de un eje con tamaño 1 (filas o columnas independientes) → resultado idéntico.
+    v6.8.3: si se puede, cada fila/columna se filtra con el camino 1D de SciPy (~10× más rápido, mismo resultado)."""
+    if _lines_ok(S, size):
+        # El camino 1D de SciPy no suelta el GIL: repartirlo en hilos lo haría MÁS lento → un solo hilo.
+        out = np.empty_like(S)
+        _median_lines(S, size, out, 0, S.shape[0] if size[0] == 1 else S.shape[1])
+        return out
     n = perf.threads("analysis") if workers is None else int(workers)
     if n <= 1 or S.ndim != 2 or sum(1 for s in size if s == 1) != 1 or min(S.shape) < 2 * n:
         return median_filter(S, size=size, mode="reflect")

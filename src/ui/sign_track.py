@@ -534,8 +534,15 @@ class SignTrackDialog(QDialog):
         super().showEvent(e)
         anim.fade_in(self._drop, ms=320)
 
-    def closeEvent(self, e):
+    def _retire_worker(self):
         if self._worker is not None and self._worker.isRunning():
             from src.ui import threads as _threads      # v6.7.3: sin congelar la ventana
             _threads.retire(self._worker)
+
+    def closeEvent(self, e):
+        self._retire_worker()
         super().closeEvent(e)
+
+    def done(self, r):                                  # v6.8.3: Esc también cierra (y no pasa por closeEvent)
+        self._retire_worker()
+        super().done(r)
