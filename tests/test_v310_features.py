@@ -291,6 +291,7 @@ def test_notificacion_con_logo_y_clic_abre_la_carpeta(monkeypatch, tmp_path):
     monkeypatch.setattr(N, "_tray", None)
     _FakeTray.instances.clear()
     monkeypatch.setattr(N, "_make_tray", lambda: _FakeTray())
+    monkeypatch.setattr(N, "_app_is_active", lambda: False)          # en Mac, con la app delante, va por osascript
     abiertos = []
     monkeypatch.setattr(N, "reveal_in_os", lambda p: abiertos.append(p) or True)
     previa = tmp_path / "PREVIA - Tema.mp3"
