@@ -102,6 +102,31 @@ def _reproductor_sin_audio_real(request, monkeypatch):
         pass
 
 
+_HILOS: list = []
+
+
+def _registrar_hilos() -> None:
+    """Anota cada QThread que se arranca: al acabar el test, los que siguen en marcha se retiran (si su ventana se
+    destruye y el objeto Python del hilo con ella, Qt aborta: «QThread: Destroyed while thread is still running»)."""
+    try:
+        from PySide6.QtCore import QThread
+    except Exception:
+        return
+    if getattr(QThread.start, "_autoprevias_registro", False):
+        return
+    original = QThread.start
+
+    def start(self, *a, **k):
+        _HILOS.append(self)
+        return original(self, *a, **k)
+
+    start._autoprevias_registro = True
+    QThread.start = start
+
+
+_registrar_hilos()
+
+
 @pytest.fixture(autouse=True)
 def _liberar_ventanas_al_acabar(monkeypatch):
     """Al acabar cada test se destruyen las ventanas que dejó vivas.
@@ -123,6 +148,16 @@ def _liberar_ventanas_al_acabar(monkeypatch):
         from src.ui import threads as _threads
     except Exception:
         _threads = None
+    for t in list(_HILOS):                              # hilos arrancados en el test que aún no han terminado
+        try:
+            if t.isRunning():
+                if _threads is not None:
+                    _threads.retire(t)
+                else:
+                    t.setParent(None)
+        except RuntimeError:
+            pass
+    _HILOS.clear()
     try:
         from pyqtgraph import GraphicsView as _GV
     except Exception:

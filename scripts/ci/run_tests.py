@@ -12,22 +12,30 @@ Uso:  python scripts/ci/run_tests.py [argumentos de pytest...]   (por defecto: t
 from __future__ import annotations
 
 import os
+import queue
 import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 MAX_CRASHES = 3
+STACK_DUMP_SEC = 240            # un test que tarda más: pytest vuelca dónde está cada hilo (para el diagnóstico)
+HANG_SEC = int(os.environ.get("AUTOPREVIAS_CI_HANG_SEC", "600"))   # sin salida tanto tiempo: colgado → se corta
+HANG_RC = 124
 _RESULT = re.compile(r"^(?P<node>\S+::\S+) (?P<res>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b")
 _START = re.compile(r"^(?P<node>\S+::\S+)")
 _BAD = {"FAILED", "ERROR"}
 
 
 def _run(args: list[str], done_file: Path | None, junit: Path) -> tuple[int, list[str]]:
-    cmd = [sys.executable, "-m", "pytest", *args, "-v", "-p", "no:cacheprovider", f"--junitxml={junit}"]
+    cmd = [sys.executable, "-m", "pytest", *args, "-v", "-p", "no:cacheprovider", f"--junitxml={junit}",
+           "-o", f"faulthandler_timeout={STACK_DUMP_SEC}"]
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"                   # mismos nombres de test al leerlos (Windows usa cp1252)
+    env["PYTHONUNBUFFERED"] = "1"                       # cada línea sale al momento: se ve dónde se quedó
     if done_file is not None:
         here = str(Path(__file__).resolve().parent)
         env["PYTHONPATH"] = here + os.pathsep + env.get("PYTHONPATH", "")
@@ -36,8 +44,32 @@ def _run(args: list[str], done_file: Path | None, junit: Path) -> tuple[int, lis
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
                             text=True, encoding="utf-8", errors="replace")
     lines: list[str] = []
-    assert proc.stdout is not None
-    for line in proc.stdout:
+    q: queue.Queue = queue.Queue()
+
+    def _reader():
+        assert proc.stdout is not None
+        for ln in proc.stdout:
+            q.put(ln)
+        q.put(None)
+
+    threading.Thread(target=_reader, daemon=True).start()
+    last = time.monotonic()
+    while True:
+        try:
+            line = q.get(timeout=5)
+        except queue.Empty:
+            if time.monotonic() - last > HANG_SEC:          # colgado: se corta y se trata como un cierre
+                print(f"\n[run_tests] Sin salida en {HANG_SEC} s: pytest parece colgado; se corta.", flush=True)
+                proc.kill()
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    pass
+                return HANG_RC, lines
+            continue
+        if line is None:
+            break
+        last = time.monotonic()
         sys.stdout.write(line)
         sys.stdout.flush()
         lines.append(line.rstrip("\r\n"))
@@ -117,7 +149,7 @@ def main(argv: list[str]) -> int:
                       flush=True)
             return 0
         crashes += 1
-        print(f"\n[run_tests] pytest se cerró de golpe (código {rc}) durante: {current or 'desconocido'}", flush=True)
+        print(f"\n[run_tests] pytest se cerró de golpe o se colgó (código {rc}) durante: {current or 'desconocido'}", flush=True)
         if crashes > MAX_CRASHES:
             print(f"[run_tests] Demasiados cierres seguidos ({crashes}): se da por fallido.", flush=True)
             return rc or 1

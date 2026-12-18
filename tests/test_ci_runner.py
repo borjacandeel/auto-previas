@@ -63,3 +63,17 @@ def test_si_se_cierra_siempre_acaba_fallando(tmp_path):
     r = _suite(tmp_path, "import os\n\ndef test_siempre():\n    os._exit(3)\n")
     assert r.returncode != 0
     assert "Demasiados cierres" in r.stdout
+
+
+def test_si_se_cuelga_lo_corta_y_repite_lo_pendiente(tmp_path, monkeypatch):
+    monkeypatch.setenv("AUTOPREVIAS_CI_HANG_SEC", "6")
+    r = _suite(tmp_path, (
+        "import time\nfrom pathlib import Path\n"
+        "M = Path(__file__).parent.parent / 'ya_colgado'\n"
+        "def test_a():\n    pass\n"
+        "def test_cuelgue_una_vez():\n"
+        "    if not M.exists():\n        M.write_text('1')\n        time.sleep(120)\n"
+        "def test_despues():\n    pass\n"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "parece colgado" in r.stdout
+    assert "cuelgue_una_vez PASSED" in r.stdout and "test_despues PASSED" in r.stdout
