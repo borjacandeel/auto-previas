@@ -170,3 +170,18 @@ def test_animacion_de_previa_lista():
     host.resize(500, 400)
     assert sb.play(host) is None                                # sin animaciones (pruebas) o ventana oculta: no hace nada
     host.deleteLater()
+
+
+def test_las_tarjetas_de_tema_no_se_montan_unas_encima_de_otras(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    from src.ui.about import LicenseDialog
+    d = LicenseDialog("7.0.0", "plus")
+    d.show()
+    QApplication.processEvents()
+    rects = [t.geometry() for t in d._theme_tiles.values()]
+    assert len(rects) == 4
+    for i, a in enumerate(rects):
+        for b in rects[i + 1:]:
+            assert not a.intersects(b)
+    d.close()
+    d.deleteLater()

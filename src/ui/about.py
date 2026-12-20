@@ -197,16 +197,19 @@ class LicenseDialog(QDialog):
         root.addWidget(theme_lbl)
         self._theme_saved = str(_lc().get("theme") or _themes.DEFAULT_THEME)
         self._theme_running = _themes.current()
-        trow = QHBoxLayout()
-        trow.setSpacing(10)
+        # v7: rejilla de 2 columnas (con 4 temas ya no caben en una fila y las tarjetas se montaban unas encima de otras)
+        from PySide6.QtWidgets import QGridLayout
+        trow = QGridLayout()
+        trow.setHorizontalSpacing(10)
+        trow.setVerticalSpacing(10)
         self._theme_tiles = {}
-        for key in _themes.theme_keys():
+        for i, key in enumerate(_themes.theme_keys()):
             tile = ThemeTile(_themes.get(key))
             tile.setChecked(key == self._theme_saved)
             tile.clicked.connect(lambda _c=False, k=key: self._on_theme(k))
-            trow.addWidget(tile)
+            trow.addWidget(tile, i // 2, i % 2)
             self._theme_tiles[key] = tile
-        trow.addStretch()
+        trow.setColumnStretch(2, 1)
         root.addLayout(trow)
         self._lbl_theme = QLabel("")
         self._lbl_theme.setWordWrap(True)
