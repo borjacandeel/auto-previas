@@ -2495,3 +2495,6 @@ Petición del usuario: «audita todo el codigo y mejora la app aun mas y optimiz
 ### Otros
 - Skill reutilizable para futuras apps: `skills/motion-120fps/` (SKILL.md + código de referencia); entregada al usuario en zip.
 - Vídeo de muestra de la apertura a 120 fps y capturas entregadas al usuario.
+
+### Publicación
+- **v6.9.0 PUBLICADA (run 114, ~60 min):** 6 compilaciones OK a la primera (selftest incluido), Release con 15 archivos (DMG ~217 MB, Setup ~156 MB, SHA256SUMS.txt y 2 PDF).
