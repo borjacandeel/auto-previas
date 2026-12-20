@@ -338,7 +338,8 @@ def s_primera(ed: str, plus: bool, im: dict) -> str:
         "<b>Pulsa «Siguiente: elegir formatos».</b> En el paso ③ marca lo que quieres crear (MP3, vídeo para redes…), revisa el nombre y la carpeta.",
         "<b>Pulsa GENERAR PREVIA.</b> AutoPrevias construye la previa y la exporta; al terminar te avisa con una tarjeta y una notificación.",
         "<b>Listo.</b> Pulsa <b>Abrir carpeta</b> para ver los archivos o <b>Generar otra previa</b> para continuar."])}
-{fig(im.get('02_analisis',''), 'Durante el análisis aparece una pantalla de progreso', 'mid')}
+{fig(im.get('02_analisis',''), 'Pantalla de análisis: porcentaje real, onda del tema, pasos y BPM/tonalidad en cuanto se conocen', 'mid')}
+<p>Mientras se analiza el tema verás un anillo de progreso alrededor del logo, la onda de tu tema que se va «encendiendo», los cuatro pasos (<b>Audio → BPM y tono → Estructura → Previa</b>) y, en cuanto se conocen, el <b>BPM</b> y la <b>tonalidad</b>. El porcentaje es <b>real y avanza suave</b>: AutoPrevias aprende lo que tarda cada paso en tu ordenador. Al llegar al 100 % pasa sola a tu previa. Al terminar de <b>exportar</b>, una pequeña animación de «¡previa lista!» (un círculo con su ✓) te confirma que ya está.</p>
 </section>
 <section class="flow">
 {fig(im.get('08_generada_anot',''), 'Previa generada: la tarjeta de éxito indica los archivos creados y la carpeta')}
@@ -648,6 +649,8 @@ def s_updates(ed: str, plus: bool, im: dict, n: int) -> str:
         "Si prefieres esperar, pulsa <b>Omitir esta versión</b> y no te volverá a avisar de esa."])}
 <h3>Apertura animada</h3>
 <p>Cada vez que abres AutoPrevias aparece durante poco más de un segundo una apertura animada (el logo de Radical Records, una onda de sonido, el nombre de la app y la etiqueta de tu edición) que se funde con la ventana principal. Si tienes prisa, <b>haz clic o pulsa cualquier tecla</b> para saltarla. Con el modo de rendimiento «Ahorro de recursos» o con «reducir movimiento» activado en tu sistema no se muestra. Todas las animaciones de la app van a 120 fotogramas por segundo como mínimo.</p>
+<h3>Aspecto de la app</h3>
+<p>Desde la versión 7, AutoPrevias usa la tipografía <b>Inter</b> en todos los textos e <b>iconos propios</b> en los botones (herramientas, carpeta, ayuda, reproductor, «+ Corte»…), que se ven igual en Windows y en Mac. Los pasos ② y ③ cambian <b>deslizándose</b> y la onda del tema lleva un <b>degradado carmesí</b>.</p>
 <h3>Recorrido de bienvenida (solo la primera vez)</h3>
 <p>La primera vez que abres AutoPrevias en un equipo nuevo, tras activar la licencia, aparece un aviso de bienvenida con dos botones: <b>Hacer el recorrido</b> u <b>Omitir</b>. No se vuelve a preguntar nunca más.</p>
 {fig(im.get('01c_recorrido',''), 'El recorrido oscurece la ventana y resalta cada parte de la app real con una explicación', 'mid')}
@@ -663,7 +666,7 @@ def s_updates(ed: str, plus: bool, im: dict, n: int) -> str:
 <ul>
 <li>Muestra la <b>versión</b>, la <b>edición</b> y el <b>estado de la licencia</b>: fecha de última verificación y hasta cuándo es válida sin conexión.</li>
 <li><b>Buscar actualizaciones</b> lanza la comprobación al momento.</li>
-<li><b>Tema de la app</b>: elige entre <b>Original</b> (el oscuro de siempre, con acento carmesí), <b>One Dark</b> (gris pizarra con acento azul) y <b>Claro</b> (fondo blanco roto para trabajar con mucha luz). Al elegir uno, AutoPrevias ofrece <b>reiniciarse</b> para aplicarlo en toda la interfaz; vendrán más temas.</li>
+<li><b>Tema de la app</b>: elige entre <b>Carbón Neón</b> (el aspecto por defecto desde la versión 7: negro puro, bordes en rojo oscuro, esquinas redondeadas y sombras suaves), <b>Original</b> (el oscuro de antes, con acento carmesí), <b>One Dark</b> (gris pizarra con acento azul) y <b>Claro</b> (fondo blanco roto para trabajar con mucha luz). Al elegir uno, AutoPrevias ofrece <b>reiniciarse</b> para aplicarlo en toda la interfaz; vendrán más temas.</li>
 <li><b>Abrir siempre en modo Estudio</b> sustituye el asistente por la vista única del Estudio cada vez que cargas un tema.</li>
 <li><b>Rendimiento</b> elige cuántos recursos del equipo usa AutoPrevias al analizar y generar vídeo: <b>Automático</b> (recomendado; se adapta a tu equipo y deja un núcleo libre para que la app siga fluida), <b>Ahorro de recursos</b> (portátil con batería, equipo antiguo u otros programas abiertos) o <b>Máximo rendimiento</b> (todos los núcleos, para terminar antes). Debajo ves cuántos núcleos y cuánta memoria detecta la app.</li>
 <li>Si tu licencia es de 3 o 12 meses, ves <b>cuándo caduca y cuántos días quedan</b> y los botones <b>Renovar</b>.</li>

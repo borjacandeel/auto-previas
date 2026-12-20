@@ -3,6 +3,25 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [7.0.0] - 2026-12-20
+
+Gran actualización de diseño: AutoPrevias estrena aspecto y una pantalla de análisis nueva.
+
+### Añadido
+- **Nueva pantalla de análisis, con motion graphics y un porcentaje de verdad.** Mientras se analiza tu tema ves un anillo de progreso alrededor del logo, la onda de tu tema que se va «encendiendo», los cuatro pasos (Audio → BPM y tono → Estructura → Previa) con su marca al terminar cada uno, y el BPM y la tonalidad en cuanto se conocen. **El porcentaje avanza suave y de forma real**: ya no se queda parado en un número y luego salta de golpe. AutoPrevias aprende lo que tarda cada paso en tu ordenador y cada vez lo calcula mejor. Al llegar al 100 % pasa sola a tu previa.
+- **Animación de «¡previa lista!»** al terminar de exportar: un círculo carmesí con su ✓, una onda expansiva y un pequeño estallido de chispas.
+- **Tema «Carbón Neón»** en ⚙ (y aspecto por defecto, ver abajo).
+
+### Cambiado
+- **Nuevo aspecto por defecto, «Carbón Neón»:** fondos en negro puro, bordes con un tono rojo oscuro y **esquinas más redondeadas** en botones, tarjetas y todo lo demás. Los mismos colores de Radical Records y todo en su sitio: no se ha movido ningún botón. Si prefieres el de antes, elige «Original» (o One Dark, o Claro) en ⚙.
+- **Tipografía Inter en toda la aplicación** (incluida en la app): se lee mejor y se ve igual en Windows y en Mac.
+- **Iconos propios en lugar de emojis** en la cabecera, los menús, el reproductor, «+ Corte» y los demás botones: más nítidos y sin depender de cómo dibuje los emojis cada sistema.
+- **Sombras suaves bajo las tarjetas**, que dan relieve sin restar fluidez.
+- **Cabecera más limpia:** solo la marca, los menús y tu edición; el nombre del tema abierto aparece pequeño y en gris.
+- **La onda del tema tiene un degradado carmesí** (brillante en los picos y tenue en el centro).
+- **Los pasos ② y ③ cambian deslizándose**: la pantalla anterior sale por un lado mientras la nueva entra por el otro.
+- **La barra de estado inferior es más fina** y deja más sitio a tu previa.
+
 ## [6.9.0] - 2026-12-20
 
 ### Añadido

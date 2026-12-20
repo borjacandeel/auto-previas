@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v6.9.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v7.0.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -154,6 +154,10 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 
 ## ✨ Características Principales
 
+- 🖤 **Nuevo aspecto «Carbón Neón» (v7.0):**
+  Negro puro, bordes en rojo oscuro, esquinas más redondeadas, sombras suaves bajo las tarjetas, tipografía **Inter** en toda la app, **iconos propios** en lugar de emojis, cabecera más limpia, barra inferior más fina y onda con **degradado carmesí**. Los pasos ② y ③ cambian deslizándose y, al terminar de exportar, una animación de **«¡previa lista!»**. Los temas Original, One Dark y Claro siguen en ⚙.
+- 📊 **Pantalla de análisis con porcentaje real (v7.0):**
+  Mientras se analiza el tema: anillo de progreso con el logo, la onda del tema que se va «encendiendo», los pasos (Audio → BPM y tono → Estructura → Previa) y el BPM y la tonalidad en cuanto se conocen. El **porcentaje es real y avanza suave**, sin quedarse parado y saltar de golpe: la app aprende lo que tarda cada paso en tu ordenador.
 - 🎬 **Apertura animada y animaciones a 120 fps (v6.9):**
   Al abrir, una apertura con motion graphics (logo que se dibuja, onda que rebota, nombre letra a letra y etiqueta de la edición) que se funde con la ventana; un clic la salta. Todas las animaciones de la app van a **120 fps como mínimo** (más si la pantalla lo permite) y la ventana abre ~0,5 s antes.
 - ⚡ **Rápida y fluida (v6.8):**
@@ -163,7 +167,7 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 - 🖥 **Modo Estudio, deshacer y atajos (v5.0):**
   Para expertos (**Ctrl/⌘ + E** o «⚙ → Abrir siempre en modo Estudio»): una sola vista con la onda, los carriles de cortes y efectos y un menú lateral de herramientas. **Deshacer/rehacer** de cortes y efectos (Ctrl/⌘ + Z / Mayús + Z / Y), atajos (Ctrl/⌘ + O, G, 2, 3, E; F1 = ayuda), arrastrar y soltar audio o imagen en toda la ventana, avisos con diseño y más animaciones.
 - 🎨 **Temas y transiciones fluidas (v5.3):**
-  Elige el tema en ⚙ (Original, One Dark, Claro). Los cambios de paso, el Estudio y los resultados se animan con transiciones hechas con «fotos» de la interfaz, estables a 60 fps, y la forma de onda se descubre al cargar.
+  Elige el tema en ⚙ (Carbón Neón —por defecto desde la v7—, Original, One Dark, Claro). Los cambios de paso, el Estudio y los resultados se animan con transiciones hechas con «fotos» de la interfaz, estables a 60 fps, y la forma de onda se descubre al cargar.
 - ✂️ **Botón «+ Corte» y los 3 formatos de vídeo a la vez (v5.2):**
   Un botón bajo la onda añade un corte nuevo con un clic (Basic y Plus). En el paso ③ puedes marcar 9:16, 1:1 y 16:9 a la vez y se genera un vídeo por cada formato. Al terminar de generar, AutoPrevias te lleva a la onda y al reproductor con la previa cargada.
 - 🎚 **Arranque y final de la previa a tu elección (Plus):**
@@ -280,6 +284,8 @@ Cada clave se puede usar en **un solo equipo a la vez**. Si ya está activa en u
 | Firma vocal / Voice Drop | ❌ | ✅ |
 | Sección de Firma y Carátula (Branding) | ❌ | ✅ |
 | Temas de la app (Original, One Dark, Claro) y transiciones fluidas | ✅ | ✅ |
+| Aspecto «Carbón Neón» (por defecto), iconos propios, Inter, sombras suaves y animación de «previa lista» | ✅ | ✅ |
+| Pantalla de análisis con porcentaje real, onda, pasos, BPM y tonalidad en directo | ✅ | ✅ |
 | Botón «✂ + Corte» (corte nuevo con un clic) y los tres formatos de vídeo a la vez (un vídeo por formato) | ✅ | ✅ |
 | Efectos Flanger y Filter Sweep arrastrables a la onda (tú eliges dónde y cuánto dura), que se oyen al darle al play y entran y salen poco a poco | ✅ | ✅ |
 | Master LUFS (−9 LUFS, nivel de club) | ❌ | ✅ |
@@ -333,7 +339,13 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v6.9.0] — 2026-12-20 (Apertura animada y 120 fps)
+#### 🟢 [v7.0.0] — 2026-12-20 (Gran actualización: aspecto «Carbón Neón» y análisis con % real)
+- Nuevo aspecto por defecto «Carbón Neón»: negro puro, bordes rojo oscuro, esquinas más redondeadas y sombras suaves.
+- Tipografía Inter en toda la app, iconos propios en vez de emojis, cabecera más limpia y barra inferior más fina.
+- Onda con degradado carmesí, pasos que se deslizan y animación de «¡previa lista!» al exportar.
+- Pantalla de análisis nueva con motion graphics y porcentaje real que avanza suave hasta el 100 %.
+
+#### [v6.9.0] — 2026-12-20 (Apertura animada y 120 fps)
 - Nueva apertura animada (logo, onda y nombre) al abrir la app; se salta con un clic.
 - Todas las animaciones a 120 fps como mínimo (o la frecuencia de tu pantalla si es mayor).
 - La ventana abre ~0,5 s antes: el panel de resultados se prepara al cargar el primer tema.

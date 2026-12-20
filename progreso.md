@@ -2498,3 +2498,25 @@ Petición del usuario: «audita todo el codigo y mejora la app aun mas y optimiz
 
 ### Publicación
 - **v6.9.0 PUBLICADA (run 114, ~60 min):** 6 compilaciones OK a la primera (selftest incluido), Release con 15 archivos (DMG ~217 MB, Setup ~156 MB, SHA256SUMS.txt y 2 PDF).
+
+## Sesión 94 — v7.0.0: gran actualización de diseño («Carbón Neón») + pantalla de análisis con % real (2026-12-20)
+Pedidos del usuario: «esta animación no me acaba… la quiero con motion y real con % real, no que diga uno y luego lo saque de golpe»; «planteame 10 cosas a mejorar en estética» → «ok mételo todo» → «hazlo como big update version 7» (MAJOR confirmado).
+
+**Pantalla de análisis (`src/ui/analysis_stage.py`, `src/analysis/eta.py`):**
+- `AnalysisStage` (600×560, opaca): anillo de progreso con el emblema RR, órbitas, punta con brillo, % grande (Inter), nombre del archivo, estado con fundido secuencial, píldoras de BPM y «8A · Am» (rebote), onda del tema (140 picos normalizados, se «enciende» con el %), y pasos Audio → BPM y tono → Estructura → Previa con ✓ animado.
+- % REAL: `AnalysisWorker` emite `stage(desde, hasta, segundos_esperados, msg)`; `AnalysisEta` reparte 0-99 % por lo que tarda cada paso en ese equipo (segundos/min de audio, EMA α=0,35 en `cache/analysis_timing.json`; `load_cold` = extra del 1.er análisis de la sesión, `mark_warm()` tras `lazylib.warm_engine`). `ProgressModel`: avance por tiempo con curva que se frena antes del siguiente hito (nunca lo pasa), alcance exponencial τ=0,11 s, monótono; al final τ=0,075 s hasta 100, pausa 0,38 s y paso a la previa.
+- Rendimiento (el pintado en el hilo principal frena el análisis por el GIL): capas precocinadas (fondo+halo+emblema opaco, arco incremental, textos/pasos cacheados por clave, sprites, onda iluminada/apagada en imágenes), `update(rect)` parciales. Coste ~1,7 ms/fotograma; el análisis tarda ~7 % más con la animación (antes del ajuste +20-25 %).
+- e2e: monótono, salto máx. 3 %, 100 % antes de abrir la previa.
+
+**10 mejoras estéticas:**
+1-2. Tema **Carbón Neón** (`themes.py`, clave `carbon`) = `DEFAULT_THEME`; la paleta de dibujo pasa a llamarse `BASE_THEME="original"` (sin transformación). Negro puro (#0a0b0e → #000000), bordes grises → rojo muy oscuro (anclas 0,135-0,180), carmesí sin cambios, `radius_scale=1.6` (`transform_css` multiplica `border-radius*` salvo ≥99 px; `themes.radius()` para QPainter). `transform_css` con caché LRU. Quien ya eligió otro tema lo conserva (solo cambia el valor por defecto).
+3. Iconos propios (`src/ui/icons.py`): 40 iconos vectoriales 24×24; `iconize_tree()` cambia el emoji inicial de cada botón por su icono (color = ButtonText de su estilo; se repinta en StyleChange/PaletteChange). `text()` sigue devolviendo el texto completo con emoji (traducciones y tests intactos); `setText` posteriores (▶/⏸, 🔊/🔇) cambian el icono. Menús: `icons.set_action` (texto sin emoji en `.text()`, completo en `.data()`).
+4. Inter en toda la app (`src/ui/fonts.py`): añadidos Regular, Medium, SemiBold, ExtraBold, Black (TTF convertidos de los WOFF2 oficiales de Inter 4.001, OFL). ~12 ms al arrancar. `intro._load_font` ya no registra la fuente en cada llamada.
+5. Sombras suaves (`src/ui/shadows.py`): halo carmesí muy tenue (gris en tema claro) en 9 trozos pintado en el padre de cada `theme5.card()`; sin QGraphicsEffect.
+6. Cabecera: sin subtítulo «HARDWARE SYNTH…» y sin «AUDIO ENGINE READY»; el nombre del tema en gris pequeño.
+7. Onda con degradado carmesí (`WaveformWidget._wave_gradient_brush`, ObjectMode).
+8. Pasos ②/③ con deslizamiento «push» (`anim.snapshot_transition(push=True)`, OutQuint 440 ms).
+9. Animación «¡previa lista!» (`src/ui/success_burst.py`): disco con rebote, ✓, onda expansiva y partículas, 1,3 s, reloj de fotogramas, capa opaca con foto de debajo; se lanza 480 ms después de exportar.
+10. Barra inferior 28 px (antes 40) y barra de progreso 12 px.
+
+Pruebas: `tests/test_v7_look.py` (9 pruebas) + ajustes en test_themes/test_shell_v5/test_v310_features → **549 passed, 1 skipped**. Selftest plus/basic/demo OK (nueva línea «v7: …»). Manuales: capturas con Carbón Neón (`capture.py` instala el tema por defecto; `CAPTURE_THEME` para otro), Basic 27 págs., Plus 40 págs., v7.0.0, sin GitHub. Vídeo de muestra (análisis + «lista», 120 fps) entregado al usuario.
