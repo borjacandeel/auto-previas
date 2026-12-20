@@ -1193,3 +1193,11 @@ EN.update({
     "Solo si quieres afinar: el color, el título que sale en el vídeo y cómo acaba.":
         "Only if you want to fine-tune: the colour, the title shown in the video and how it ends.",
 })
+
+# ── v6.9.1: pantalla de análisis con motion graphics ───────────────────────────────────────────────────────
+EN.update({
+    "Audio": "Audio", "BPM y tono": "BPM & key", "Estructura": "Structure", "Previa": "Preview",
+    "¡Listo!": "Done!",
+    "Detectando BPM, beat grid y tonalidad…": "Detecting BPM, beat grid and key…",
+    "Tonalidad Armónica y Camelot detectada": "Harmonic key and Camelot detected",
+})

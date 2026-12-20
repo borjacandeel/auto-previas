@@ -19,6 +19,7 @@ Cambios vs v1:
 """
 
 import math
+import time
 import random
 import sys
 import os
@@ -170,6 +171,11 @@ class AnalysisWorker(QThread):
     finished = Signal(object, object, object, float, float, object)
     error    = Signal(str)
     cover_ready = Signal(str)          # carátula incrustada en el tema (ruta) — v6.7.3, antes en el hilo de la interfaz
+    # v6.9.1: porcentaje REAL repartido por tiempo (desde %, hasta %, segundos esperados, mensaje), forma de onda del
+    # tema (para la pantalla de análisis) y datos ya encontrados (BPM, tonalidad)
+    stage    = Signal(float, float, float, str)
+    envelope = Signal(object)
+    facts    = Signal(object)
 
     def __init__(self, path: str, extract_cover: bool = False):
         super().__init__()
@@ -196,26 +202,58 @@ class AnalysisWorker(QThread):
                     pass
             from src.engine.audio_io import load_audio_file
             from src.analysis.key import detect_musical_key
-            self.progress.emit(5,  "Cargando audio…")
+            from src.analysis.eta import AnalysisEta
+            eta = AnalysisEta(self.path)
+
+            def _go(stage_name: str, msg: str):
+                a, b, exp = eta.begin(stage_name)
+                self.stage.emit(a, b, exp, msg)
+                self.progress.emit(int(a), msg)
+
+            _go("load", "Cargando audio…")
             y, sr = load_audio_file(self.path, sr=SR_ANALYSIS, mono=True, dtype=np.float32)
             if self.isInterruptionRequested():
                 return
             dur = float(len(y)) / float(sr)
-            self.progress.emit(25, "Detectando BPM, beat grid y tonalidad…")
+            eta.end("load")
+            eta.set_minutes(dur / 60.0)
+            try:                                           # forma de onda real del tema (picos), para la pantalla
+                n = 140
+                m = (len(y) // n) * n
+                if m >= n:
+                    pk = np.abs(y[:m]).reshape(n, -1).max(axis=1)
+                    top = float(np.percentile(pk, 98)) or 1.0
+                    self.envelope.emit([float(min(1.0, v / top)) for v in pk])
+            except Exception:
+                pass
+            _go("bpm", "Detectando BPM, beat grid y tonalidad…")
             # BPM y tonalidad son independientes: se calculan a la vez (mismo resultado, menos espera)
             from src.analysis.fastdsp import pmap
             grid, key_res = pmap([lambda: detect_beat_grid(y, sr), lambda: detect_musical_key(y, sr)])
             if self.isInterruptionRequested():
                 return
-            self.progress.emit(45, "Tonalidad Armónica y Camelot detectada")
-            self.progress.emit(68, "Analizando estructura musical…")
+            eta.end("bpm")
+            try:
+                self.facts.emit({"bpm": float(grid.bpm), "camelot": getattr(key_res, "camelot", ""),
+                                 "key": getattr(key_res, "notation", "")})
+            except Exception:
+                pass
+            self.progress.emit(int(eta.pct), "Tonalidad Armónica y Camelot detectada")
+            _go("struct", "Analizando estructura musical…")
             analysis = analyze_structure(y, sr, grid)
             if self.isInterruptionRequested():
                 return
-            self.progress.emit(85, "Construyendo plan de previa (Preset 120s / 2 Min)…")
+            eta.end("struct")
+            _go("plan", "Construyendo plan de previa (Preset 120s / 2 Min)…")
             plan = build_preview_plan(analysis, target_duration_sec=120.0)
             if self.isInterruptionRequested():
                 return
+            eta.end("plan")
+            try:
+                eta.learn()
+            except Exception:
+                pass
+            self.stage.emit(100.0, 100.0, 0.0, "¡Análisis completado!")
             self.progress.emit(100, "¡Análisis completado!")
 
             # Liberar el buffer de audio de análisis inmediatamente
@@ -451,136 +489,31 @@ def _shadow(widget: QWidget, radius: int = 20, color: str = "#000000",
 
 # ── Página de análisis en curso ────────────────────────────────────────────────
 
-class _PulseLogo(QWidget):
-    """Logo que «late» con un anillo de luz. Se dibuja con QPainter (escala y brillo sin tocar el tamaño del widget), así el
-    diseño de la pantalla no se recalcula en cada fotograma y la animación va fluida."""
-
-    SIZE = 190
-
-    def __init__(self, pix=None, parent=None):
-        super().__init__(parent)
-        self.setFixedSize(self.SIZE, self.SIZE)
-        self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self._pix = pix
-        self._phase = 0.0
-
-    def set_phase(self, phase: float):
-        self._phase = phase
-        self.update()
-
-    def paintEvent(self, _e):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setRenderHint(QPainter.SmoothPixmapTransform)
-        t = (math.sin(self._phase) + 1) / 2
-        c = self.rect().center()
-        # anillos de luz que se abren y se desvanecen
-        for k, r0 in enumerate((58, 74)):
-            tt = (t + k * 0.5) % 1.0
-            col = QColor(ACCENT)
-            col.setAlpha(int(70 * (1 - tt)))
-            p.setPen(QPen(col, 2.0))
-            p.setBrush(Qt.NoBrush)
-            rr = r0 + 22 * tt
-            p.drawEllipse(c, rr, rr)
-        if self._pix is not None:
-            sc = 0.92 + 0.16 * t
-            p.translate(c)
-            p.scale(sc, sc)
-            w, h = self._pix.width(), self._pix.height()
-            p.drawPixmap(-w // 2, -h // 2, self._pix)
-        else:
-            p.setPen(QColor(TEXT))
-            f = p.font()
-            f.setPixelSize(72)
-            p.setFont(f)
-            p.drawText(self.rect(), Qt.AlignCenter, "🎧")
-        p.end()
-
-
 class AnalysisPage(QWidget):
-    """Pantalla que se muestra mientras se analiza un archivo: logo animado + progreso."""
+    """Pantalla que se muestra mientras se analiza un archivo (v6.9.1): motion graphics a ≥120 fps y porcentaje REAL
+    (ver `src/ui/analysis_stage.py`). Al acabar llega al 100 %, lo enseña un instante y entonces pasa a la previa."""
+    percent_changed = Signal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setStyleSheet(f"background: {BG};")
         lay = QVBoxLayout(self)
         lay.setAlignment(Qt.AlignCenter)
-        lay.setSpacing(24)
-        lay.setContentsMargins(40, 40, 40, 40)
-
-        # Logo grande animado
-        logo_file = None
-        for cand in [_ASSETS_DIR / "logo_emblem.png", _ASSETS_DIR / "logo.png",
-                     _ASSETS_DIR / "logo_emblem_red.png"]:
-            if cand.exists():
-                logo_file = str(cand)
-                break
-        self._logo_pix_orig = None
-        if logo_file:
-            pix = QPixmap(logo_file)
-            if not pix.isNull():
-                self._logo_pix_orig = pix.scaled(120, 120, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-        self._logo_lbl = _PulseLogo(self._logo_pix_orig)
-        lay.addWidget(self._logo_lbl, alignment=Qt.AlignCenter)
-
-        # Nombre del archivo
-        self._file_lbl = QLabel("Analizando…")
-        self._file_lbl.setAlignment(Qt.AlignCenter)
-        self._file_lbl.setStyleSheet(
-            f"color: {TEXT}; font-size: 15px; font-weight: 700; background: transparent; border: none;"
-        )
-        lay.addWidget(self._file_lbl)
-
-        # Mensaje de estado
-        self._status_lbl = QLabel("")
-        self._status_lbl.setAlignment(Qt.AlignCenter)
-        self._status_lbl.setStyleSheet(
-            f"color: {TEXT_MID}; font-size: 11px; background: transparent; border: none;"
-        )
-        lay.addWidget(self._status_lbl)
-
-        # Barra de progreso
-        bar_frame = QFrame()
-        bar_frame.setFixedWidth(380)
-        bar_lay = QVBoxLayout(bar_frame)
-        bar_lay.setContentsMargins(0, 0, 0, 0)
-
-        self._bar = QProgressBar()
-        self._bar.setRange(0, 100)
-        self._bar.setValue(0)
-        self._bar.setTextVisible(False)
-        self._bar.setFixedHeight(6)
-        self._bar.setStyleSheet(f"""
-            QProgressBar {{
-                background: {BG3};
-                border: none;
-                border-radius: 3px;
-            }}
-            QProgressBar::chunk {{
-                background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
-                    stop:0 {ACCENT}, stop:1 #ff8c00);
-                border-radius: 3px;
-            }}
-        """)
-        bar_lay.addWidget(self._bar)
-        lay.addWidget(bar_frame, alignment=Qt.AlignCenter)
-
-        # Animación del logo
-        self._pulse_phase = 0.0
-        self._scale = 1.0
+        lay.setContentsMargins(20, 20, 20, 20)
+        from src.ui.analysis_stage import AnalysisStage
+        self._stage = AnalysisStage(self)
+        lay.addWidget(self._stage, alignment=Qt.AlignCenter)
         self._anim_on = False
-        self._anim_t0 = 0
+        self._last_pct = -1
 
     def start(self, filename: str):
-        self._file_lbl.setText(filename[:60] + ("…" if len(filename) > 60 else ""))
-        i18n.set_text(self._status_lbl, "Preparando análisis…")
-        self._bar.setValue(0)
-        # v6.9.0: a la frecuencia de la pantalla (≥120 fps); solo se repinta el logo, el resto de la pantalla no se toca
+        self._last_pct = -1
+        live = _anim.enabled() and _anim._fc.clock() is not None
+        self._stage.start(filename[:120], live=live)
+        self._stage.set_status("Preparando análisis…")
         c = _anim._fc.clock()
-        if c is not None and not self._anim_on:
+        if live and not self._anim_on:
             self._anim_on = True
-            self._anim_t0 = c.now()
             c.subscribe(self._tick, self)
 
     def stop(self):
@@ -591,13 +524,34 @@ class AnalysisPage(QWidget):
                 c.unsubscribe(self._tick)
 
     def update_progress(self, pct: int, msg: str):
-        self._bar.setValue(pct)
-        i18n.set_text(self._status_lbl, msg)
+        self._stage.set_progress(pct, msg)
+
+    def set_stage(self, a: float, b: float, expected: float, msg: str):
+        self._stage.set_stage(a, b, expected, msg)
+
+    def set_envelope(self, env):
+        self._stage.set_envelope(env)
+
+    def set_facts(self, facts):
+        self._stage.set_facts(facts)
+
+    def finish(self, callback):
+        """Lleva la cifra al 100 % y luego llama a `callback` (al momento si no hay animaciones)."""
+        if not self._anim_on:
+            self._stage.finish(None)
+            callback()
+            return
+        self._stage.finish(callback)
+
+    def percent(self) -> int:
+        return self._stage.percent
 
     def _tick(self, ms: int = 0):
-        # misma velocidad que antes (0,045 rad cada 16 ms), ahora según el tiempo real y no según los fotogramas
-        self._pulse_phase = ((ms - self._anim_t0) * 0.0028125) % (2 * math.pi)
-        self._logo_lbl.set_phase(self._pulse_phase)
+        self._stage.tick(time.perf_counter())
+        pct = self._stage.percent
+        if pct != getattr(self, "_last_pct", -1):
+            self._last_pct = pct
+            self.percent_changed.emit(pct)
 
 
 class GlowFrame(QFrame):
@@ -5754,6 +5708,7 @@ class MainWindow(QMainWindow):
 
         # Página 1 — Análisis en curso (logo animado + progress)
         self._analysis_page = AnalysisPage()
+        self._analysis_page.percent_changed.connect(self._on_analysis_percent)
         self._stack.addWidget(self._analysis_page)
 
         # Página 2 — Resultados (scroll)
@@ -6032,6 +5987,7 @@ class MainWindow(QMainWindow):
     # ── Carga ─────────────────────────────────────────────────────────────
 
     def _load_file(self, path: str):
+        self._analysis_token = None                     # un análisis anterior que aún estuviera «llegando al 100 %» ya no vale
         self._results                                   # v6.9.0: el panel de la previa se construye aquí si aún no existe
         from src.engine.audio_io import repair_wav_header_if_needed
         repair_wav_header_if_needed(path)
@@ -6065,9 +6021,12 @@ class MainWindow(QMainWindow):
 
         self._worker = AnalysisWorker(path, extract_cover=getattr(self, "_want_cover", False))
         self._worker.cover_ready.connect(self._on_cover_ready)
-        self._worker.progress.connect(self._set_progress)
+        self._worker.progress.connect(self._on_worker_progress)
         self._worker.progress.connect(self._analysis_page.update_progress)
-        self._worker.finished.connect(self._on_analysis_done)
+        self._worker.stage.connect(self._analysis_page.set_stage)
+        self._worker.envelope.connect(self._analysis_page.set_envelope)
+        self._worker.facts.connect(self._analysis_page.set_facts)
+        self._worker.finished.connect(self._on_analysis_finished)
         self._worker.error.connect(self._on_error)
         self._worker.start()
 
@@ -6079,6 +6038,19 @@ class MainWindow(QMainWindow):
                 self._cfg["cover_path"] = str(cover)
         except Exception:
             pass
+
+    def _on_analysis_finished(self, *args):
+        """v6.9.1: la pantalla de análisis llega al 100 % (de verdad, sin saltos) y lo enseña un instante; después se
+        abre la previa. Si mientras tanto se cargó otro tema, este resultado ya no vale y se descarta."""
+        worker = self.sender()
+        token = object()
+        self._analysis_token = token
+
+        def _go():
+            if getattr(self, "_analysis_token", None) is not token or (worker is not None and worker is not self._worker):
+                return
+            self._on_analysis_done(*args)
+        self._analysis_page.finish(_go)
 
     def _on_analysis_done(self, analysis, plan, grid, bpm: float, dur: float, key_res=None):
         self._stop_dots()
@@ -6162,6 +6134,23 @@ class MainWindow(QMainWindow):
         toast(self, "error", "No se pudo analizar el tema", short,
               action=(("Reintentar", lambda: self._load_file(retry)) if retry else None))
 
+    def _on_worker_progress(self, pct: int, msg: str):
+        """Avisos del análisis: el texto va a la barra de abajo; la cifra la marca la pantalla de análisis (real y
+        suave, ver `AnalysisPage.percent_changed`). Sin animaciones, la barra toma el valor tal cual."""
+        if getattr(self._analysis_page, "_anim_on", False):
+            self._progress_src = (msg, {})
+            text = i18n.translate(msg)
+            self._progress_msg = text.rstrip(".… ")
+            self._progress_label.setText(text)
+        else:
+            self._set_progress(pct, msg)
+
+    def _on_analysis_percent(self, pct: int):
+        try:
+            self._progress_bar.setValue(int(pct))
+        except Exception:
+            pass
+
     def _set_progress(self, pct: int, msg: str, **kw):
         """`msg` es el texto fuente en castellano (plantilla si lleva `kw`): se traduce según el idioma
         activo y se recuerda para poder volver a pintarlo al cambiar de idioma."""
@@ -6186,6 +6175,7 @@ class MainWindow(QMainWindow):
 
 
     def _back_to_drop(self):
+        self._analysis_token = None
         self._analysis_page.stop()
         self._fade_to_page(0)
         i18n.set_text(self._hint_lbl, "Arrastra un track para comenzar")
