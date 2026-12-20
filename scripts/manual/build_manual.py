@@ -646,6 +646,8 @@ def s_updates(ed: str, plus: bool, im: dict, n: int) -> str:
 {steps(["Lee las novedades de la versión.", "Pulsa <b>Descargar e instalar</b>: AutoPrevias descarga el instalador directamente en tu carpeta de <b>Descargas</b>, comprueba su integridad (SHA-256) y lo abre.",
         "Sigue el instalador como la primera vez; tus ajustes y tu licencia se conservan.",
         "Si prefieres esperar, pulsa <b>Omitir esta versión</b> y no te volverá a avisar de esa."])}
+<h3>Apertura animada</h3>
+<p>Cada vez que abres AutoPrevias aparece durante poco más de un segundo una apertura animada (el logo de Radical Records, una onda de sonido, el nombre de la app y la etiqueta de tu edición) que se funde con la ventana principal. Si tienes prisa, <b>haz clic o pulsa cualquier tecla</b> para saltarla. Con el modo de rendimiento «Ahorro de recursos» o con «reducir movimiento» activado en tu sistema no se muestra. Todas las animaciones de la app van a 120 fotogramas por segundo como mínimo.</p>
 <h3>Recorrido de bienvenida (solo la primera vez)</h3>
 <p>La primera vez que abres AutoPrevias en un equipo nuevo, tras activar la licencia, aparece un aviso de bienvenida con dos botones: <b>Hacer el recorrido</b> u <b>Omitir</b>. No se vuelve a preguntar nunca más.</p>
 {fig(im.get('01c_recorrido',''), 'El recorrido oscurece la ventana y resalta cada parte de la app real con una explicación', 'mid')}

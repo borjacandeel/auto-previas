@@ -28,7 +28,7 @@ import numpy as np
 
 from PySide6.QtCore import (
     Qt, QThread, Signal, QTimer, QPropertyAnimation,
-    QEasingCurve, QRect, QPoint,
+    QEasingCurve, QRect, QPoint, QRectF, QEvent,
 )
 from PySide6.QtGui import (
     QColor, QDragEnterEvent, QDropEvent, QPalette, QFont,
@@ -40,7 +40,7 @@ from PySide6.QtWidgets import (
     QPushButton, QStackedWidget, QTableWidget, QSpinBox, QDoubleSpinBox,
     QComboBox, QTableWidgetItem, QVBoxLayout, QWidget, QHeaderView,
     QFrame, QTabWidget, QAbstractItemView, QSizePolicy,
-    QScrollArea, QGraphicsDropShadowEffect, QMenu, QSplashScreen, QMessageBox,
+    QScrollArea, QGraphicsDropShadowEffect, QMenu, QMessageBox,
 )
 
 _ROOT = Path(__file__).parent.parent.parent
@@ -449,141 +449,6 @@ def _shadow(widget: QWidget, radius: int = 20, color: str = "#000000",
 
 # ── Drop Zone ─────────────────────────────────────────────────────────────────
 
-# ── Splash Screen ─────────────────────────────────────────────────────────────
-
-def _build_splash_pixmap(pct: int = 0, msg: str = "Iniciando…") -> QPixmap:
-    """Pinta el splash sobre un QPixmap — sin widgets, sin transparencia problemática."""
-    W, H = 520, 290
-    pix = QPixmap(W, H)
-    pix.fill(QColor(BG2))
-
-    p = QPainter(pix)
-    p.setRenderHint(QPainter.Antialiasing)
-
-    # Marco rojo
-    p.setPen(QPen(QColor(ACCENT), 2))
-    p.setBrush(Qt.NoBrush)
-    p.drawRoundedRect(1, 1, W - 2, H - 2, 14, 14)
-
-    # Línea decorativa interior
-    p.setPen(QPen(QColor(ACCENT + "33"), 1))
-    p.drawRoundedRect(6, 6, W - 12, H - 12, 10, 10)
-
-    # Logo
-    logo_file = None
-    for cand in [_ASSETS_DIR / "logo_emblem.png", _ASSETS_DIR / "logo.png",
-                 _ASSETS_DIR / "logo_emblem_red.png"]:
-        if cand.exists():
-            logo_file = str(cand)
-            break
-    if logo_file:
-        lp = QPixmap(logo_file)
-        if not lp.isNull():
-            lp = lp.scaled(84, 84, Qt.KeepAspectRatio, Qt.SmoothTransformation)
-            p.drawPixmap((W - 84) // 2, 24, lp)
-
-    # Título AUTOPREVIAS
-    from PySide6.QtGui import QFont as _QFont
-    f = _QFont()
-    f.setPixelSize(24)
-    f.setBold(True)
-    f.setLetterSpacing(_QFont.AbsoluteSpacing, 5)
-    p.setFont(f)
-    p.setPen(QColor(TEXT))
-    p.drawText(QRect(0, 118, W, 32), Qt.AlignCenter, "AUTOPREVIAS")
-
-    # Subtítulo
-    f2 = _QFont()
-    f2.setPixelSize(10)
-    f2.setBold(True)
-    f2.setLetterSpacing(_QFont.AbsoluteSpacing, 2)
-    p.setFont(f2)
-    p.setPen(QColor(ACCENT))
-    p.drawText(QRect(0, 154, W, 18), Qt.AlignCenter, "RADICAL RECORDS  ·  STUDIO")
-
-    # Barra de progreso — fondo
-    bx, by, bw, bh = 70, 190, W - 140, 6
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor(BG4))
-    p.drawRoundedRect(bx, by, bw, bh, 3, 3)
-
-    # Barra de progreso — relleno con gradiente
-    if pct > 0:
-        fill = max(8, int(bw * pct / 100))
-        grad = QLinearGradient(bx, 0, bx + bw, 0)
-        grad.setColorAt(0.0, QColor(ACCENT))
-        grad.setColorAt(1.0, QColor("#ff8c00"))
-        p.setBrush(QBrush(grad))
-        p.drawRoundedRect(bx, by, fill, bh, 3, 3)
-
-    # Porcentaje
-    f3 = _QFont()
-    f3.setPixelSize(11)
-    f3.setBold(True)
-    p.setFont(f3)
-    p.setPen(QColor(TEXT_MID))
-    p.drawText(QRect(0, 202, W, 18), Qt.AlignCenter, f"{pct}%")
-
-    # Mensaje de estado
-    f4 = _QFont()
-    f4.setPixelSize(10)
-    p.setFont(f4)
-    p.setPen(QColor(TEXT_DIM))
-    p.drawText(QRect(0, 224, W, 16), Qt.AlignCenter, msg)
-
-    p.end()
-    return pix
-
-
-class SplashWindow(QSplashScreen):
-    """Splash screen usando QSplashScreen estándar — sin ventanas fantasma."""
-
-    _STEPS = [
-        (15,  "Cargando motor espectral…"),
-        (35,  "Preparando análisis de BPM…"),
-        (60,  "Iniciando renderizador de audio…"),
-        (85,  "Cargando interfaz de usuario…"),
-    ]
-
-    def __init__(self):
-        pix = _build_splash_pixmap(0, "Iniciando…")
-        super().__init__(pix, Qt.WindowStaysOnTopHint)
-        self._pct = 0
-        self._cur_msg = "Iniciando…"
-
-        self._fake_pct = 0
-        self._fake_timer = QTimer(self)
-        self._fake_timer.timeout.connect(self._fake_step)
-        self._fake_timer.start(25)
-
-    def _fake_step(self):
-        if self._fake_pct >= 88:
-            self._fake_timer.stop()
-            return
-        self._fake_pct = min(88, self._fake_pct + 2)
-        msg = self._cur_msg
-        for pct, m in self._STEPS:
-            if self._fake_pct >= pct:
-                msg = m
-        self._cur_msg = msg
-        self._repaint(self._fake_pct, msg)
-
-    def _repaint(self, pct: int, msg: str):
-        self._pct = pct
-        self.setPixmap(_build_splash_pixmap(pct, msg))
-        self.repaint()
-
-    def set_progress(self, pct: int, msg: str):
-        self._fake_timer.stop()
-        self._cur_msg = msg
-        self._repaint(pct, msg)
-
-    def finish(self, main_window):
-        self._fake_timer.stop()
-        self._repaint(100, "¡Todo listo!")
-        super().finish(main_window)
-
-
 # ── Página de análisis en curso ────────────────────────────────────────────────
 
 class _PulseLogo(QWidget):
@@ -704,25 +569,34 @@ class AnalysisPage(QWidget):
         # Animación del logo
         self._pulse_phase = 0.0
         self._scale = 1.0
-        self._anim_timer = QTimer(self)
-        self._anim_timer.setTimerType(Qt.PreciseTimer)
-        self._anim_timer.timeout.connect(self._tick)
+        self._anim_on = False
+        self._anim_t0 = 0
 
     def start(self, filename: str):
         self._file_lbl.setText(filename[:60] + ("…" if len(filename) > 60 else ""))
         i18n.set_text(self._status_lbl, "Preparando análisis…")
         self._bar.setValue(0)
-        self._anim_timer.start(16)            # 60 fps: solo se repinta el logo, el resto de la pantalla no se toca
+        # v6.9.0: a la frecuencia de la pantalla (≥120 fps); solo se repinta el logo, el resto de la pantalla no se toca
+        c = _anim._fc.clock()
+        if c is not None and not self._anim_on:
+            self._anim_on = True
+            self._anim_t0 = c.now()
+            c.subscribe(self._tick, self)
 
     def stop(self):
-        self._anim_timer.stop()
+        if self._anim_on:
+            self._anim_on = False
+            c = _anim._fc.clock()
+            if c is not None:
+                c.unsubscribe(self._tick)
 
     def update_progress(self, pct: int, msg: str):
         self._bar.setValue(pct)
         i18n.set_text(self._status_lbl, msg)
 
-    def _tick(self):
-        self._pulse_phase = (self._pulse_phase + 0.045) % (2 * math.pi)
+    def _tick(self, ms: int = 0):
+        # misma velocidad que antes (0,045 rad cada 16 ms), ahora según el tiempo real y no según los fotogramas
+        self._pulse_phase = ((ms - self._anim_t0) * 0.0028125) % (2 * math.pi)
         self._logo_lbl.set_phase(self._pulse_phase)
 
 
@@ -768,18 +642,29 @@ class DropZone(QWidget):
         self.setAcceptDrops(True)
         self._hovering    = False
         self._pulse_phase = 0.0
-        self._particles   = []
         self._build_ui()
-        self._init_particles()
 
-        self._pulse_timer = QTimer(self)
-        self._pulse_timer.timeout.connect(self._tick)
-        self._pulse_timer.start(66)  # ~15 fps — suficiente para partículas
+        # v6.9.0: el borde «respira» movido por el reloj de fotogramas (≥120 fps) y según el tiempo real; solo se repinta
+        # cuando el brillo cambia de verdad (en reposo apenas cuesta nada)
+        self._pulse_on = False
+        self._last_glow = -1
+
+    def _pulse_start(self):
+        c = _anim._fc.clock()
+        if c is not None and not self._pulse_on:
+            self._pulse_on = True
+            c.subscribe(self._tick, self)
+
+    def _pulse_stop(self):
+        if self._pulse_on:
+            self._pulse_on = False
+            c = _anim._fc.clock()
+            if c is not None:
+                c.unsubscribe(self._tick)
 
     def hideEvent(self, event):
         super().hideEvent(event)
-        if self._pulse_timer.isActive():
-            self._pulse_timer.stop()
+        self._pulse_stop()
 
     def _build_ui(self):
         # v5: inicio guiado — título, zona para soltar el tema, los 3 pasos explicados y accesos a la guía / último tema
@@ -933,33 +818,15 @@ class DropZone(QWidget):
     def showEvent(self, event):
         self.refresh_continue()
         super().showEvent(event)
-        if not self._pulse_timer.isActive():
-            self._pulse_timer.start(66)
+        self._pulse_start()
 
-    def _init_particles(self):
-        import random
-        for _ in range(18):
-            self._particles.append({
-                "x": random.uniform(0, 560),
-                "y": random.uniform(0, 380),
-                "r": random.uniform(1, 3),
-                "speed": random.uniform(0.3, 1.0),
-                "phase": random.uniform(0, math.pi * 2),
-                "alpha": random.randint(20, 70),
-            })
-
-    def _tick(self):
-        self._pulse_phase = (self._pulse_phase + 0.03) % (2 * math.pi)
+    def _tick(self, ms: int = 0):
+        self._pulse_phase = (ms * 0.000454545) % (2 * math.pi)        # antes: +0,03 cada 66 ms
         t = (math.sin(self._pulse_phase) + 1) / 2
         alpha = int(30 + 90 * t)
-        self._card.set_glow(alpha, self._hovering)
-        # Update particles
-        for p in self._particles:
-            p["y"] -= p["speed"]
-            if p["y"] < -5:
-                p["y"] = 385
-                p["x"] = random.uniform(0, 560)
-        self._card.update()
+        if alpha != self._last_glow:
+            self._last_glow = alpha
+            self._card.set_glow(alpha, self._hovering)
 
     def _restore_icon(self):
         if self._icon_pix_normal is not None:
@@ -1068,6 +935,76 @@ class StatCard(QFrame):
         )
 
 
+class _BadgeShine(QWidget):
+    """Destello que cruza la etiqueta PLUS de la cabecera (~1,8 s) y descansa ~7 s. Solo se repinta la etiqueta."""
+
+    SWEEP_MS = 1800
+    REST_MS = 7000
+
+    def __init__(self, badge: QWidget):
+        super().__init__(badge)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WA_NoSystemBackground, True)
+        self._badge = badge
+        self._x = -1.0
+        self._t0 = 0
+        self._on = False
+        self.setGeometry(badge.rect())
+        badge.installEventFilter(self)
+        self.show()
+
+    def eventFilter(self, obj, ev):
+        if obj is self._badge and ev.type() == QEvent.Resize:
+            self.setGeometry(self._badge.rect())
+        return False
+
+    def sweep(self):
+        c = _anim._fc.clock()
+        win = self.window()
+        if c is None or not _anim.enabled():
+            return
+        if not self.isVisible() or win is None or win.isMinimized():
+            QTimer.singleShot(self.REST_MS, self, self.sweep)
+            return
+        self._t0 = c.now()
+        if not self._on:
+            self._on = True
+            c.subscribe(self._tick, self)
+
+    def _tick(self, ms: int = 0):
+        t = (ms - self._t0) / self.SWEEP_MS
+        if t >= 1.0:
+            self._on = False
+            c = _anim._fc.clock()
+            if c is not None:
+                c.unsubscribe(self._tick)
+            self._x = -1.0
+            self.update()
+            QTimer.singleShot(self.REST_MS, self, self.sweep)
+            return
+        self._x = t
+        self.update()
+
+    def paintEvent(self, _e):
+        if self._x < 0:
+            return
+        w, h = self.width(), self.height()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), 7, 7)
+        p.setClipPath(path)
+        e = 1.0 - (1.0 - self._x) ** 3                       # sale rápido y frena al final
+        cx = -0.35 * w + e * 1.7 * w
+        g = QLinearGradient(cx - 0.3 * w, 0, cx + 0.3 * w, h * 0.4)
+        g.setColorAt(0.0, QColor(255, 255, 255, 0))
+        g.setColorAt(0.5, QColor(255, 255, 255, 120))
+        g.setColorAt(1.0, QColor(255, 255, 255, 0))
+        p.fillRect(self.rect(), QBrush(g))
+        p.end()
+
+
+
 # ── Shimmer Button ─────────────────────────────────────────────────────────────
 
 class ShimmerButton(QPushButton):
@@ -1076,29 +1013,40 @@ class ShimmerButton(QPushButton):
         super().__init__(text, parent)
         self._shimmer_pos = -1.0
         self._shimmer_cycles = 0
-        self._anim_timer  = QTimer(self)
-        self._anim_timer.timeout.connect(self._tick_shimmer)
+        self._shim_on = False
+        self._shim_t0 = 0
         self._enabled_state = True
 
     def start_shimmer(self):
+        # v6.9.0: movido por el reloj de fotogramas (≥120 fps) y según el tiempo real: misma velocidad que antes
         self._shimmer_pos = -1.0
         self._shimmer_cycles = 0
-        self._anim_timer.start(25)
+        c = _anim._fc.clock()
+        if c is None:
+            return
+        self._shim_t0 = c.now()
+        if not self._shim_on:
+            self._shim_on = True
+            c.subscribe(self._tick_shimmer, self)
 
     def stop_shimmer(self):
-        self._anim_timer.stop()
+        if self._shim_on:
+            self._shim_on = False
+            c = _anim._fc.clock()
+            if c is not None:
+                c.unsubscribe(self._tick_shimmer)
         self._shimmer_pos = -1.0
         self._shimmer_cycles = 0
         self.update()
 
-    def _tick_shimmer(self):
-        self._shimmer_pos += 0.04
-        if self._shimmer_pos > 2.0:
-            self._shimmer_pos = -1.0
-            self._shimmer_cycles += 1
-            if self._shimmer_cycles >= 3:
-                self.stop_shimmer()
-                return
+    def _tick_shimmer(self, ms: int = 0):
+        pos = (ms - self._shim_t0) * 0.0016            # antes: +0,04 cada 25 ms
+        cycles = int(pos // 3.0)
+        if cycles >= 3:
+            self.stop_shimmer()
+            return
+        self._shimmer_cycles = cycles
+        self._shimmer_pos = pos - cycles * 3.0 - 1.0     # de -1 a 2 en cada pasada
         self.update()
 
     def paintEvent(self, event):
@@ -2766,7 +2714,7 @@ class ResultPanel(QWidget):
             anim.setEasingCurve(QEasingCurve.OutCubic)
             anim.finished.connect(lambda c=card: c.setGraphicsEffect(None))
             self._card_anims.append(anim)
-            QTimer.singleShot(i * 70, anim.start)
+            QTimer.singleShot(i * 70, anim, lambda a=anim: _anim._fc.run(a))
 
     def _update_preset_styles(self, active_sec: int):
         if not hasattr(self, "_preset_buttons"):
@@ -5489,6 +5437,50 @@ class MainWindow(QMainWindow):
             _log_startup(f"MainWindow: cargando archivo inicial: {initial_file}")
             self._load_file(initial_file)
 
+    # ── Panel de la previa (perezoso) ─────────────────────────────────────
+
+    @property
+    def _results(self) -> "ResultPanel":
+        rp = self.__dict__.get("_results_obj")
+        if rp is None:
+            rp = self._build_results_panel()
+        return rp
+
+    def results_built(self):
+        """El panel de la previa si ya existe; None si todavía no se ha construido (no lo construye)."""
+        return self.__dict__.get("_results_obj")
+
+    def _build_results_panel(self) -> "ResultPanel":
+        try:
+            from src.main import _log_startup as _ls
+            _ls("MainWindow: construyendo el panel de la previa…")
+        except Exception:
+            pass
+        rp = ResultPanel()
+        self.__dict__["_results_obj"] = rp
+        rp.regen_requested.connect(self._regenerate)
+        rp.folder_requested.connect(self._set_folder)
+        rp.open_folder_requested.connect(self._open_export_folder)
+        rp.new_file_requested.connect(self._back_to_drop)
+        rp.generate_requested.connect(self._generate)
+        rp.load_file_requested.connect(self._load_file)
+        rp.bpm_corrected.connect(self._on_bpm_corrected)
+        rp.status_message.connect(lambda m: self._progress_label.setText(i18n.translate(m)))
+        rp.change_destination_requested.connect(lambda: self._fade_to_page(3))
+        self._results_scroll.setWidget(rp)
+        if i18n.get_language() != "es":
+            try:
+                i18n.translate_tree(rp)
+            except Exception:
+                pass
+        badge = getattr(self, "_pending_demo_badge", None)
+        if badge:
+            try:
+                rp._badge_basic.setText(badge)
+            except Exception:
+                pass
+        return rp
+
     # ── Badge de edición ──────────────────────────────────────────────────
 
     def _apply_badge_style(self, shimmer: int = 0):
@@ -5527,27 +5519,6 @@ class MainWindow(QMainWindow):
                     letter-spacing: 2px;
                 }}
             """)
-
-    def _tick_badge_shimmer(self):
-        # Un barrido de brillo (~1,8 s) y después reposo (~7 s) con el temporizador parado: antes cambiaba una hoja de estilo
-        # cada 60 ms para siempre, lo que mantenía la CPU despierta y relayout constante de la cabecera.
-        self._badge_shimmer_phase += 3
-        if self._badge_shimmer_phase >= 100 or not self.isVisible():
-            self._badge_shimmer_phase = 0
-            self._apply_badge_style(100)
-            self._badge_shimmer_timer.stop()
-            QTimer.singleShot(7000, self._restart_badge_shimmer)
-            return
-        self._apply_badge_style(self._badge_shimmer_phase)
-
-    def _restart_badge_shimmer(self):
-        try:
-            if self.isVisible() and not self.isMinimized():
-                self._badge_shimmer_timer.start(60)
-            else:
-                QTimer.singleShot(7000, self._restart_badge_shimmer)
-        except RuntimeError:                  # la ventana ya se cerró
-            pass
 
     # ── Paleta ────────────────────────────────────────────────────────────
 
@@ -5758,12 +5729,13 @@ class MainWindow(QMainWindow):
         self._apply_badge_style(0)
         right_col.addWidget(self._edition_badge)
 
-        # Shimmer animado solo en Plus
+        # Shimmer animado solo en Plus. v6.9.0: el brillo es una capa pintada encima de la etiqueta y movida por el reloj
+        # de fotogramas (≥120 fps); antes se cambiaba la hoja de estilo cada 60 ms (16 fps y estilo recalculado).
         self._badge_shimmer_phase = 0
         if self._badge_is_plus:
-            self._badge_shimmer_timer = QTimer(self)
-            self._badge_shimmer_timer.timeout.connect(self._tick_badge_shimmer)
-            self._badge_shimmer_timer.start(60)
+            self._apply_badge_style(100)
+            self._badge_shine = _BadgeShine(self._edition_badge)
+            QTimer.singleShot(900, self._badge_shine, self._badge_shine.sweep)
 
         hdr_lay.addLayout(right_col)
 
@@ -5804,16 +5776,10 @@ class MainWindow(QMainWindow):
                 height: 0;
             }}
         """)
-        self._results = ResultPanel()
-        self._results.regen_requested.connect(self._regenerate)
-        self._results.folder_requested.connect(self._set_folder)
-        self._results.open_folder_requested.connect(self._open_export_folder)
-        self._results.new_file_requested.connect(self._back_to_drop)
-        self._results.generate_requested.connect(self._generate)
-        self._results.load_file_requested.connect(self._load_file)
-        self._results.bpm_corrected.connect(self._on_bpm_corrected)
-        self._results.status_message.connect(lambda m: self._progress_label.setText(i18n.translate(m)))
-        scroll.setWidget(self._results)
+        # v6.9.0: el panel de la previa (pasos ② y ③, lo más pesado de la ventana) se construye la primera vez que se
+        # necesita (al abrir un tema, el recorrido, el Estudio…) y no al arrancar: la ventana aparece ~0,5 s antes.
+        self._results_scroll = scroll
+        self._results_obj = None
         self._stack.addWidget(scroll)  # índice 2
 
         # Página 3 — «¿Para qué es esta previa?» (se enseña tras analizar el tema; se puede saltar)
@@ -5829,7 +5795,6 @@ class MainWindow(QMainWindow):
         self._dest_page.guide_requested.connect(lambda: self.start_tour())
         dscroll.setWidget(self._dest_page)
         self._stack.addWidget(dscroll)  # índice 3
-        self._results.change_destination_requested.connect(lambda: self._fade_to_page(3))
 
         root.addWidget(self._stack, stretch=1)
 
@@ -5941,8 +5906,11 @@ class MainWindow(QMainWindow):
         if st.ok:
             try:
                 n = st.days_left
-                self._results._badge_basic.setText(tr("  DEMO GRATUITA  ·  quedan {n} días  ·  MP3 · 15 s a 2 min  ", n=n) if n != 1
-                                                   else tr("  DEMO GRATUITA  ·  queda 1 día  ·  MP3 · 15 s a 2 min  "))
+                self._pending_demo_badge = (tr("  DEMO GRATUITA  ·  quedan {n} días  ·  MP3 · 15 s a 2 min  ", n=n) if n != 1
+                                            else tr("  DEMO GRATUITA  ·  queda 1 día  ·  MP3 · 15 s a 2 min  "))
+                rp = self.results_built()
+                if rp is not None:
+                    rp._badge_basic.setText(self._pending_demo_badge)
             except Exception:
                 pass
             return
@@ -6059,11 +6027,12 @@ class MainWindow(QMainWindow):
         anim.setEndValue(1.0)
         anim.setEasingCurve(QEasingCurve.OutCubic)
         anim.finished.connect(lambda: w.setGraphicsEffect(None))
-        anim.start(QPropertyAnimation.DeleteWhenStopped)
+        _anim._fc.run(anim, QPropertyAnimation.DeleteWhenStopped)
 
     # ── Carga ─────────────────────────────────────────────────────────────
 
     def _load_file(self, path: str):
+        self._results                                   # v6.9.0: el panel de la previa se construye aquí si aún no existe
         from src.engine.audio_io import repair_wav_header_if_needed
         repair_wav_header_if_needed(path)
 
@@ -6684,7 +6653,9 @@ class MainWindow(QMainWindow):
             src = getattr(self, "_progress_src", None)
             if src is not None:
                 self._set_progress(self._progress_bar.value(), src[0], **src[1])
-            self._results.refresh_language()
+            rp = self.results_built()
+            if rp is not None:
+                rp.refresh_language()
             self._refresh_menu_texts()
         _anim.crossfade_transition(self.centralWidget(), _retranslate)
 
@@ -6733,8 +6704,9 @@ class MainWindow(QMainWindow):
             self._show_shortcuts()
             e.accept()
             return
-        if not in_input and hasattr(self, "_results") and self._results._player:
-            player = self._results._player
+        _rp = self.results_built()
+        if not in_input and _rp is not None and _rp._player:
+            player = _rp._player
             k = e.key()
             if k == Qt.Key_Space:
                 player.toggle_play()
@@ -6777,8 +6749,9 @@ class MainWindow(QMainWindow):
             if w and w.isRunning():
                 _threads.retire(w)
 
-        if hasattr(self, "_results") and getattr(self._results, "_waveform", None):
-            wf = self._results._waveform
+        _rp = self.results_built()
+        if _rp is not None and getattr(_rp, "_waveform", None):
+            wf = _rp._waveform
             if hasattr(wf, "cleanup_threads"):
                 wf.cleanup_threads()
 
@@ -6836,33 +6809,35 @@ def launch(initial_file: str = ""):
     family_to_use = ".AppleSystemUIFont" if sys.platform == "darwin" else "Segoe UI"
     app.setFont(QFont(family_to_use, 12))
 
-    # Splash screen animado mientras se carga MainWindow
-    splash = SplashWindow()
-    splash.show()
-    app.processEvents()
-
     _log_startup("Iniciando cache de hardware...")
     _save_hw_cache()
 
+    # v6.9.0: la ventana se construye ANTES de enseñar nada (ahora tarda ~0,15 s: el panel de la previa se hace al
+    # abrir un tema) y después se abre con la apertura animada (src/ui/intro.py), a la frecuencia de la pantalla y
+    # nunca a menos de 120 fps. Mientras dura (≈1 s) la interfaz no hace nada más; lo que antes arrancaba a la vez
+    # (precarga del motor, bienvenida) espera a que termine para no robarle fotogramas.
     _log_startup("Instanciando MainWindow...")
-    splash.set_progress(60, "Construyendo interfaz…")
-    app.processEvents()
-
     win = MainWindow(initial_file=initial_file)
     app.aboutToQuit.connect(win._cleanup_threads)
 
-    splash.set_progress(100, "¡Todo listo!")
-    splash.repaint()
+    def _after_open():
+        _log_startup("Apertura terminada: ventana principal lista.")
+        QTimer.singleShot(250, win, win.maybe_start_onboarding)     # bienvenida: solo en instalaciones nuevas
+        try:                                   # v6.7.3: el motor (librosa/scipy) se precarga ya con la ventana abierta
+            from src import lazylib
+            QTimer.singleShot(400, win, lambda: lazylib.preload(_log_startup))
+        except Exception:
+            pass
 
     _log_startup("Mostrando ventana principal...")
-    # Mostramos la ventana ANTES de cerrar el splash para que macOS inicialice
-    # los controles nativos (QComboBox → NSPopUpButton) con la ventana ya visible.
-    # Esto evita el popup fantasma "Vinilo (+Pitch Armónico)" que aparecía cuando
-    # QSplashScreen.finish() llamaba winId() antes de que la ventana fuera visible.
-    # El splash se cierra 80ms después para asegurar que la transición es suave.
-    win.show()
-    QTimer.singleShot(80, splash.close)
-    QTimer.singleShot(1200, win.maybe_start_onboarding)      # bienvenida: solo en instalaciones nuevas
+    try:
+        from src.ui import intro as _intro
+        _intro.run(win, edition=get_edition(), on_done=_after_open)
+    except Exception as _e:                    # nunca se queda sin ventana por la animación
+        _log_startup(f"Apertura animada no disponible: {_e}")
+        win.setWindowOpacity(1.0)
+        win.show()
+        _after_open()
     if sys.platform == "win32":            # arranque bueno: la ventana lleva 15 s abierta (src/winguard.py)
         try:
             from src import winguard as _wg
@@ -6871,17 +6846,12 @@ def launch(initial_file: str = ""):
             pass
     try:                                   # si al instalador le faltara FFmpeg, se descarga solo en segundo plano
         from src import ffmpeg_fetch
-        ffmpeg_fetch.prefetch_in_background()
+        QTimer.singleShot(1500, lambda: ffmpeg_fetch.prefetch_in_background())
     except Exception:
         pass
     try:                                   # v6.7.3: si la ventana se cuelga, queda anotado dónde (hang.log)
         from src import hangwatch
         hangwatch.start()
-    except Exception:
-        pass
-    try:                                   # v6.7.3: el motor (librosa/scipy) se precarga ya con la ventana abierta
-        from src import lazylib
-        QTimer.singleShot(1200, lambda: lazylib.preload(_log_startup))
     except Exception:
         pass
 

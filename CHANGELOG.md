@@ -3,6 +3,16 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [6.9.0] - 2026-12-20
+
+### Añadido
+- **Nueva apertura animada al abrir AutoPrevias.** Al arrancar aparece una tarjeta con el logo de Radical Records que se dibuja con un trazo de pincel, una onda de sonido que «rebota», el nombre de la app letra a letra y la etiqueta de tu edición (Plus, Basic o Demo). Dura algo menos de un segundo y medio y se funde con la ventana principal. Si tienes prisa, **un clic o cualquier tecla la salta**. Con el modo «Ahorro de recursos» o «reducir movimiento» del sistema no se enseña.
+
+### Cambiado
+- **Todas las animaciones van a 120 fotogramas por segundo como mínimo** (o a lo que dé tu pantalla si es más rápida): cambios de pantalla, tarjetas, el pulso de la zona de soltar, el brillo de los botones, el recorrido de bienvenida… Antes iban a 60. Se ven mucho más suaves, sobre todo en pantallas de 120 Hz (MacBook Pro, monitores gaming).
+- **La ventana abre en torno a medio segundo antes:** el panel de resultados, que es la parte más pesada, ya no se prepara al arrancar sino la primera vez que cargas un tema.
+- El brillo de la etiqueta PLUS de la cabecera gasta mucho menos (antes se redibujaba la cabecera entera 40 veces por segundo).
+
 ## [6.8.3] - 2026-12-18
 
 ### Cambiado

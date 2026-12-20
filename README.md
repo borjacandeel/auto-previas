@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v6.8.3-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v6.9.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -154,6 +154,8 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 
 ## ✨ Características Principales
 
+- 🎬 **Apertura animada y animaciones a 120 fps (v6.9):**
+  Al abrir, una apertura con motion graphics (logo que se dibuja, onda que rebota, nombre letra a letra y etiqueta de la edición) que se funde con la ventana; un clic la salta. Todas las animaciones de la app van a **120 fps como mínimo** (más si la pantalla lo permite) y la ventana abre ~0,5 s antes.
 - ⚡ **Rápida y fluida (v6.8):**
   La app abre el doble de rápido (el motor de análisis se prepara en segundo plano con la ventana ya abierta; desde la v6.8.1 también se «calienta», así que el primer tema se analiza ~3 s antes) y la ventana nunca se queda esperando: las tareas lentas (análisis, carátula, efectos, descargas, consultas de licencia) van siempre aparte.
 - 🧭 **Asistente de 3 pasos (v5.0):**
@@ -267,6 +269,7 @@ Cada clave se puede usar en **un solo equipo a la vez**. Si ya está activa en u
 | Aviso de formato de imagen (9:16, 1:1, 16:9) con ejemplos | — | ✅ |
 | Ajuste de Rendimiento (Automático / Ahorro / Máximo) | ✅ | ✅ |
 | Recorrido de bienvenida interactivo (primera vez, omitible) | ✅ | ✅ (con las funciones de Plus) |
+| Apertura animada y animaciones a 120 fps | ✅ | ✅ |
 | Cortes con nombre («Corte 1…»), orden con ▲ ▼ y punto de inicio (inicio / mitad / arrastrando) | ✅ | ✅ |
 | Arranque y FINAL de la previa a elegir: vinilo (de 0 al tempo / frenazo hasta parar) en N s o BPM originales | ❌ | ✅ |
 | 🖋 Firmar temas enteros (carátula + etiquetas, FLAC/WAV a máxima calidad, sin tocar el audio) | ❌ | ✅ |
@@ -330,7 +333,12 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v6.8.3] — 2026-12-18 (Análisis más rápido)
+#### 🟢 [v6.9.0] — 2026-12-20 (Apertura animada y 120 fps)
+- Nueva apertura animada (logo, onda y nombre) al abrir la app; se salta con un clic.
+- Todas las animaciones a 120 fps como mínimo (o la frecuencia de tu pantalla si es mayor).
+- La ventana abre ~0,5 s antes: el panel de resultados se prepara al cargar el primer tema.
+
+#### [v6.8.3] — 2026-12-18 (Análisis más rápido)
 - Análisis ~20 % más rápido con el mismo resultado; la onda aparece al instante.
 - Corregidos cierres bruscos al cerrar ⚙ Licencia, «Firmar tema» con Esc o la app buscando actualizaciones.
 - Menos memoria con la app abierta mucho rato y registros internos con tamaño limitado.

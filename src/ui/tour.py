@@ -553,7 +553,8 @@ class TourOverlay(QWidget):
         self._hole_anim.stop()
         if animate and self._holes and target and len(self._holes) == len(target):
             self._hole_from, self._hole_to = list(self._holes), target
-            self._hole_anim.start()
+            from src.ui import frameclock as _fc
+            _fc.run(self._hole_anim)
         else:
             self._holes = target
             self.update()

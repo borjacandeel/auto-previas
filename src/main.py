@@ -410,6 +410,18 @@ def run_selftest() -> int:
         _fa.deleteLater()
         print("  ✓ «Oír efecto» (render + reproductor propio) operativo")
 
+        # 6.9: apertura con motion graphics (render real de fotogramas) y reloj de animación ≥120 Hz
+        from src.ui import intro as _intro69, frameclock as _fc69
+        for _ed69 in ("plus", "basic", "demo"):
+            _art69 = _intro69.IntroArt(_ed69, dpr=2.0)
+            for _t69 in (0, 300, 600, _intro69.OUTRO_START, _intro69.TOTAL_MS):
+                assert not _art69.render(_t69).isNull()
+        _oi69 = _intro69.OpeningIntro("plus")
+        _oi69.grab()
+        _oi69.deleteLater()
+        assert _fc69.interval_ms() <= 8 and _fc69.clock() is not None
+        print("  ✓ Apertura animada y reloj de animación ≥120 fps operativos")
+
         # Diseño 5.0: interruptor animado (QPropertyAnimation + Property), pantalla de destino, paso ② / ③, Estudio y avisos
         from PySide6.QtWidgets import QMainWindow as _QMW
         from src.ui import anim as _anim5

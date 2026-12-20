@@ -2463,3 +2463,35 @@ Petición del usuario: «audita todo el codigo y mejora la app aun mas y optimiz
 
 **Tests:** `tests/test_v683_auditoria.py` (9: métodos duplicados, hilo de licencia, update checker, `modal.run`, `SignTrackDialog.done`, `logutil.trim`, caché de audio idéntica/copias, archivo cambiado, dos hilos = una decodificación) y `tests/test_perf.py::test_mediana_linea_a_linea_es_identica_en_casos_limite` (ceros, empates, inf, NaN, orden Fortran, líneas cortas). Suite completa: 529 passed, 2 skipped. Selftest plus/basic/demo OK. PDF regenerados (v6.8.3, sin GitHub).
 - **v6.8.3 PUBLICADA (run 113, 2026-12-18):** 15 archivos (Mac 217 MB, Windows 156 MB, SHA256SUMS, 2 PDF), selftest OK en las 6 compilaciones. Incidencia: dos trabajos de Mac (demo y plus) se cancelaron a los 15 min sin runner («The job was not acquired by Runner of type hosted… capacity constraints» de GitHub, no es fallo nuestro); `rerun-failed-jobs` los relanzó y pasaron. CI total ~1 h 40 min por la espera.
+
+## Sesión 93 — v6.9.0: apertura con motion graphics y animaciones a ≥120 fps (2026-12-20)
+
+**Petición del usuario:** «hazlo aún más rápido» y «quiero animaciones fluidas a 120 fps MÍNIMO al abrir la app, profesionales de verdad con motion graphics».
+
+### Motor de animación ≥120 Hz — `src/ui/frameclock.py` (nuevo)
+- PySide6 6.12 no expone `QAnimationDriver` ni `QChronoTimer`; el temporizador unificado de Qt va fijo a 16 ms (60 fps).
+- `FrameClock`: un único `QTimer` `PreciseTimer` a `max(1, int(1000/max(120, hz_pantalla)))` ms (8 ms = 125 fps; `AUTOPREVIAS_FPS` lo fuerza). Las `QPropertyAnimation` se arrancan y pausan, y en cada tic se hace `setCurrentTime(ahora - t0)` (mismas curvas, `finished` igual). Los dibujos propios se suscriben con `subscribe(fn(ms), owner)` (baja automática al destruir `owner`). El reloj se para solo sin animaciones.
+- Medido: 500 ms → 63 fotogramas (126 fps, dt máx 8,5 ms) frente a 32 con Qt.
+- Migrado todo: `anim.py` (fade_in, reveal, count_up, animate_value, pulse_glow), hueco del recorrido (`tour.py`), cascada de tarjetas, fundido de páginas, `AnalysisPage` (pulso por tiempo), `ShimmerButton`, `DropZone` (pulso por tiempo; eliminado código muerto de partículas). Brillo de la etiqueta PLUS: nuevo `_BadgeShine` (capa encima, barrido de 1,8 s cada 7 s) en vez de reescribir la hoja de estilo de la cabecera 40 veces por segundo.
+
+### Apertura con motion graphics — `src/ui/intro.py` (nuevo)
+- `IntroArt` (render puro y determinista, `render(t) -> QImage`) + `OpeningIntro` (ventana pequeña sin marco 640×400, translúcida) + `run(win, edition, on_done)`.
+- Coreografía de 1080 ms: borde trazado, logo con barrido de pincel y escala (`out_expo`), anillos, barras con muelle, chispas, «AutoPrevias» letra a letra, «RADICAL RECORDS» con tracking, etiqueta de edición (Plus morado, Basic azul, Demo carmesí) con `out_back`, destellos, salida con zoom y fundido cruzado con la ventana principal (`setWindowOpacity`).
+- Todo lo estático precalculado (fondo, halo, viñeta, grano, glifos, puntos del borde, logo terminado en caché). Coste a DPR 2 en el Xeon del contenedor: p50 ~5,5 ms, p95 ~9,8 ms (en Apple Silicon ~2× más rápido).
+- Saltable con clic/tecla. Sin animaciones (`AUTOPREVIAS_NO_ANIM`, ahorro de recursos, reducir movimiento, modo seguro de Windows) la ventana aparece al instante. `gc.disable()` durante la apertura y `gc.freeze()` al acabar.
+- Prueba de integración real (`launch()` con `AUTOPREVIAS_FORCE_ANIM=1`): 136 fotogramas en 1,08 s, ventana visible y opacidad 1 al terminar.
+- Eliminados `SplashWindow` y `_build_splash_pixmap` (ya no se usaban).
+
+### Arranque más rápido
+- `ResultPanel` perezoso: propiedad `MainWindow._results` lo construye la primera vez (`_build_results_panel` conecta señales, traduce y aplica la etiqueta de Demo pendiente); `results_built()` para quien no debe construirlo. Construcción de `MainWindow` 0,8 s → 0,14 s; ventana visible a ~0,72 s (antes ~1,3 s).
+- Precarga de librosa a los 400 ms tras la apertura; descarga de FFmpeg a los 1,5 s.
+- Descartado: importar en segundo plano durante la apertura (tirones de 25-55 ms por el GIL), aplicar la hoja de estilo tarde y desactivar gc al construir (sin ganancia).
+
+### Pruebas
+- `tests/test_motion.py` (10 tests): intervalo ≥120 Hz, animación con más pasos que a 60 fps y valor final exacto, baja automática de suscriptores, render determinista por edición, coste por fotograma, sin animaciones muestra la ventana, apertura saltable, panel perezoso.
+- `--selftest` renderiza la apertura de las 3 ediciones y comprueba el reloj.
+- Suite completa: 530 passed antes de `test_motion` (+10 nuevos). Selftests plus/basic/demo OK.
+
+### Otros
+- Skill reutilizable para futuras apps: `skills/motion-120fps/` (SKILL.md + código de referencia); entregada al usuario en zip.
+- Vídeo de muestra de la apertura a 120 fps y capturas entregadas al usuario.

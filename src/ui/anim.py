@@ -13,6 +13,8 @@ import re
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QTimer, QVariantAnimation
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 
+from src.ui import frameclock as _fc     # v6.9.0: todas las animaciones a ≥120 fps (la frecuencia de la pantalla)
+
 _MAX = 16777215          # QWIDGETSIZE_MAX
 _NUM = re.compile(r"^\d+(\.\d+)?$")
 
@@ -77,7 +79,7 @@ def fade_in(widget: QWidget, ms: int = 280, delay: int = 0) -> None:
             anim.setEasingCurve(QEasingCurve.OutCubic)
             anim.finished.connect(lambda: widget.setGraphicsEffect(None))
             widget._fade_anim = anim
-            anim.start()
+            _fc.run(anim)
         except RuntimeError:
             pass                                    # el widget ya no existe
 
@@ -138,7 +140,7 @@ def reveal(widget: QWidget, show: bool, ms: int = 220) -> None:
             widget.setMaximumHeight(_MAX)
         anim.finished.connect(_done)
     widget._reveal_anim = anim
-    anim.start()
+    _fc.run(anim)
 
 
 def count_up(setter, text: str, ms: int = 650, owner: QWidget | None = None) -> None:
@@ -164,7 +166,7 @@ def count_up(setter, text: str, ms: int = 650, owner: QWidget | None = None) -> 
         if old is not None:
             old.stop()
         owner._count_anim = anim
-    anim.start()
+    _fc.run(anim)
 
 
 def pulse_border(widget: QWidget, base_qss: str, hot_qss: str, ms: int = 220) -> None:
@@ -224,7 +226,7 @@ def animate_value(owner, start: float, end: float, ms: int, setter, easing=QEasi
     a.finished.connect(_done)
     if owner is not None:
         setattr(owner, key, a)
-    a.start()
+    _fc.run(a)
     return a
 
 
@@ -356,7 +358,7 @@ def pulse_glow(btn: QWidget, on: bool, lo: float = 8, hi: float = 26, ms: int = 
             a.stop()
     a.valueChanged.connect(_step)
     btn._pulse_anim = a
-    a.start()
+    _fc.run(a)
 
 
 # ── pantallas y ventanas ────────────────────────────────────────────────────────────────────────
@@ -507,7 +509,7 @@ def crossfade_transition(widget: QWidget, change_fn, ms: int = 260) -> None:
         change_fn()
 
 
-# ── transiciones con «fotos» (estables a 60 fps) ────────────────────────────────────────────────
+# ── transiciones con «fotos» (estables a ≥120 fps) ────────────────────────────────────────────────
 
 from PySide6.QtCore import QRectF, QEvent as _QEvent                                 # noqa: E402
 from PySide6.QtGui import QPainter                                                    # noqa: E402
