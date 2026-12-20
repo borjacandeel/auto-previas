@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QGridLayout, QHB
                                QWidget)
 
 from src.i18n import tr
+from src import themes as _themes
 
 BG2, BG3, BG4 = "#121419", "#181b22", "#21252f"
 BORDER, ACCENT = "#232733", "#ff1e38"
@@ -142,7 +143,7 @@ class MiniWave(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor("#1b1d27"))
-        p.drawRoundedRect(self.rect(), 8, 8)
+        p.drawRoundedRect(self.rect(), _themes.radius(8), _themes.radius(8))
         if self._env is not None:
             n = len(self._env)
             w = self.width() / n

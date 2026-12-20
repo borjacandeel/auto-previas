@@ -35,6 +35,8 @@ def card(radius: int = 16, accent: bool = False, name: str = "card5") -> QFrame:
           else f"qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 {CARD2}, stop:1 {CARD})")
     f.setStyleSheet(f"QFrame#{name} {{ background: {bg}; border: 1px solid {border}; border-radius: {radius}px; }}"
                     f" QFrame#{name} QLabel {{ {_T} }}")
+    from src.ui import shadows as _shadows
+    _shadows.attach(f, radius)                          # v7: sombra suave (halo tenue) bajo la tarjeta
     return f
 
 

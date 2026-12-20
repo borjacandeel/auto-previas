@@ -621,7 +621,7 @@ class WaveformWidget(QWidget):
         y_neg = -self._rms
 
         pen_w = pg.mkPen(color=(*color, 240), width=1.5)
-        brush = pg.mkBrush(color=(*color, 50))
+        brush = self._wave_gradient_brush(color)            # v7: degradado carmesí (brillante en los picos, tenue al centro)
 
         fill = pg.FillBetweenItem(
             pg.PlotDataItem(x, y_pos, pen=pen_w),
@@ -630,6 +630,21 @@ class WaveformWidget(QWidget):
         )
         self._plot.addItem(fill)
         self.reset_zoom()
+
+    @staticmethod
+    def _wave_gradient_brush(color: tuple):
+        """Pincel con degradado vertical, relativo a la propia onda (vale para cualquier zoom y altura)."""
+        from PySide6.QtGui import QBrush, QColor, QGradient, QLinearGradient
+        g = QLinearGradient(0.0, 0.0, 0.0, 1.0)
+        g.setCoordinateMode(QGradient.ObjectMode)
+        r, gg, b = color
+        hot = (min(255, r + 20), min(255, gg + 60), min(255, b + 55))
+        g.setColorAt(0.00, QColor(*hot, 205))
+        g.setColorAt(0.28, QColor(r, gg, b, 120))
+        g.setColorAt(0.50, QColor(r, gg, b, 34))
+        g.setColorAt(0.72, QColor(r, gg, b, 120))
+        g.setColorAt(1.00, QColor(*hot, 205))
+        return QBrush(g)
 
     def _draw_regions(self):
         """Dibuja las regiones coloreadas de fondo y divisores tenues no arrastrables."""

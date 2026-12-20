@@ -2707,7 +2707,8 @@ class ResultPanel(QWidget):
             self._page2.setVisible(n == 2)
             self._page3.setVisible(n == 3)
         if animate and self.isVisible():
-            _anim.snapshot_transition(self, _switch, direction=(1 if n == 3 else -1), ms=320)   # fotos: estable a 60 fps
+            # v7: deslizamiento de paso (la pantalla vieja sale, la nueva entra) con fotos: estable a ≥120 fps
+            _anim.snapshot_transition(self, _switch, direction=(1 if n == 3 else -1), ms=440, slide=0, push=True)
         else:
             _switch()
 
@@ -4302,6 +4303,8 @@ class ResultPanel(QWidget):
         est = plan.estimated_duration_after_stretch
         i18n.set_text(self._lbl_cuts_summary, "{n} cortes  ·  Total: {raw}s  ·  Previa est: {est}",
                       n=len(plan.segments), raw=f"{raw_dur:.1f}", est=fmt_time_short(est))
+        from src.ui import icons as _icons
+        _icons.iconize_tree(tbl)                              # v7: iconos propios en 📍 ▶ ✕ de cada fila
         if animate:
             self._animate_cuts_rows()
 
@@ -5385,6 +5388,11 @@ class MainWindow(QMainWindow):
         self._build_ui()
         if i18n.get_language() != "es":
             i18n.translate_tree(self)
+        try:
+            from src.ui import icons as _icons
+            _icons.iconize_tree(self)                         # v7: iconos propios en vez de emojis
+        except Exception:
+            pass
         _log_startup("MainWindow: interfaz de usuario lista.")
 
         if initial_file:
@@ -5427,6 +5435,11 @@ class MainWindow(QMainWindow):
                 i18n.translate_tree(rp)
             except Exception:
                 pass
+        try:
+            from src.ui import icons as _icons
+            _icons.iconize_tree(rp)                           # v7: iconos propios en vez de emojis
+        except Exception:
+            pass
         badge = getattr(self, "_pending_demo_badge", None)
         if badge:
             try:
@@ -5488,11 +5501,8 @@ class MainWindow(QMainWindow):
         pal.setColor(QPalette.Highlight,       QColor(ACCENT))
         pal.setColor(QPalette.HighlightedText, QColor("white"))
         self.setPalette(pal)
-        sys_font = (
-            "'.AppleSystemUIFont', 'Helvetica Neue', Arial"
-            if sys.platform == "darwin"
-            else "'Segoe UI', Arial"
-        )
+        from src.ui import fonts as _fonts
+        sys_font = _fonts.css_stack()                  # v7: Inter en toda la app (y la del sistema si faltara)
         self.setStyleSheet(f"""
             QMainWindow, QWidget {{
                 background: {BG};
@@ -5633,6 +5643,7 @@ class MainWindow(QMainWindow):
             f"color: {TEXT_DIM}; font-size: 8px; font-weight: 700;"
             "letter-spacing: 1.2px; background: transparent; border: none;"
         )
+        sub_lbl.setVisible(False)          # v7: cabecera más limpia (solo marca, menús y edición)
         logo_col.addWidget(sub_lbl)
         hdr_lay.addLayout(logo_col)
         hdr_lay.addStretch()
@@ -5656,10 +5667,12 @@ class MainWindow(QMainWindow):
                 lbl_b.setStyleSheet("background: transparent; border: none;")
                 right_col.addWidget(lbl_b)
 
-        self._hint_lbl = QLabel("AUDIO ENGINE READY")
+        # v7: el nombre del tema abierto, discreto (gris y sin mayúsculas); vacío cuando no hay ninguno
+        self._hint_lbl = QLabel("")
         self._hint_lbl.setAlignment(Qt.AlignRight)
+        self._hint_lbl.setMaximumWidth(240)
         self._hint_lbl.setStyleSheet(
-            f"color: {ACCENT}; font-size: 9.5px; font-weight: 800; letter-spacing: 1px;"
+            f"color: {TEXT_SUB}; font-size: 10px; font-weight: 600;"
             "background: transparent; border: none;"
         )
         right_col.addWidget(self._hint_lbl)
@@ -5756,7 +5769,7 @@ class MainWindow(QMainWindow):
         # ── PROGRESS FRAME ────────────────────────────────────────────────
         _log("_build_ui: construyendo progress frame...")
         prog_frame = QFrame()
-        prog_frame.setFixedHeight(40)
+        prog_frame.setFixedHeight(28)                   # v7: barra inferior más fina
         prog_frame.setStyleSheet(f"""
             QFrame {{
                 background: {BG2};
@@ -5778,22 +5791,22 @@ class MainWindow(QMainWindow):
         self._progress_bar.setValue(0)
         self._progress_bar.setTextVisible(True)
         self._progress_bar.setFormat("%p%")
-        self._progress_bar.setFixedHeight(16)
+        self._progress_bar.setFixedHeight(12)
         self._progress_bar.setMinimumWidth(100)
         self._progress_bar.setStyleSheet(f"""
             QProgressBar {{
                 background: {BG3};
                 border: none;
-                border-radius: 7px;
+                border-radius: 6px;
                 color: {TEXT};
-                font-size: 9px;
+                font-size: 8px;
                 font-weight: 700;
                 text-align: center;
             }}
             QProgressBar::chunk {{
                 background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
                     stop:0 {ACCENT}, stop:1 {ACCENT2});
-                border-radius: 7px;
+                border-radius: 6px;
             }}
         """)
 
@@ -6007,7 +6020,7 @@ class MainWindow(QMainWindow):
 
         self._current_file = path
         name = Path(path).name
-        self._hint_lbl.setText(name[:50] + ("…" if len(name) > 50 else ""))
+        self._hint_lbl.setText(name[:34] + ("…" if len(name) > 34 else ""))
         self._set_progress(0, "Analizando  {name}", name=name)
         self._start_dots()
 
@@ -6178,7 +6191,7 @@ class MainWindow(QMainWindow):
         self._analysis_token = None
         self._analysis_page.stop()
         self._fade_to_page(0)
-        i18n.set_text(self._hint_lbl, "Arrastra un track para comenzar")
+        self._hint_lbl.setText("")
         self._set_progress(0, "Listo — arrastra un track o pulsa Abrir archivo")
 
     def _set_folder(self):
@@ -6288,6 +6301,9 @@ class MainWindow(QMainWindow):
             self._results._btn_open_folder.setStyleSheet(_btn("#059669", "#ffffff", "#10b981", radius=5, fs=10.5))
             from src.ui.toast import toast
             toast(self, "success", "Previa generada", names, action=("Abrir carpeta", self._open_export_folder), seconds=8)
+            # v7: «¡lista!» con motion graphics, cuando ya ha terminado el paso a la pantalla de la previa (~0,45 s)
+            from src.ui import success_burst as _burst
+            QTimer.singleShot(480, self, lambda: _burst.play(self))
             # F6 — Notificación nativa del SO
             try:
                 from src.notifications import notify
@@ -6487,19 +6503,25 @@ class MainWindow(QMainWindow):
         self._act_support.triggered.connect(lambda _=False: self._open_support_mail())
         self._btn_help.setMenu(self._help_menu)
         logo_row.addWidget(self._btn_help)
+        self._refresh_menu_texts()
 
     def _refresh_menu_texts(self):
-        """Los textos de los menús no los recorre translate_tree: se repintan al cambiar de idioma."""
+        """Los textos de los menús no los recorre translate_tree: se repintan al cambiar de idioma.
+        v7: cada acción lleva su icono propio dibujado (sin emoji en el texto)."""
+        from src.ui import icons as _icons
         plus = get_edition() == "plus"
         self._btn_tools.setText(tr("🧰 Herramientas  ▾"))
         self._btn_help.setText(tr("❓ Ayuda  ▾"))
-        self._act_recents.setText(tr("🕒 Recientes"))
+        ink = QColor(TEXT)
         lock = lambda t: tr(f"🔒 {t} (Plus)")
-        self._act_batch.setText(tr("📁 Modo Lote") if plus else lock("Modo Lote"))
-        self._act_sign.setText(tr("🖋 Firmar tema entero") if plus else lock("Firmar tema entero"))
-        self._act_tour.setText(tr("🎓 Guía de 2 minutos"))
-        self._act_keys.setText(tr("⌨ Atajos de teclado"))
-        self._act_support.setText(tr("✉ Escribir a soporte"))
+        for act, txt in ((self._act_recents, tr("🕒 Recientes")),
+                         (self._act_batch, tr("📁 Modo Lote") if plus else lock("Modo Lote")),
+                         (self._act_sign, tr("🖋 Firmar tema entero") if plus else lock("Firmar tema entero")),
+                         (self._act_tour, tr("🎓 Guía de 2 minutos")),
+                         (self._act_keys, tr("⌨ Atajos de teclado")),
+                         (self._act_support, tr("✉ Escribir a soporte"))):
+            _icons.set_action(act, txt, ink)
+            act.setData(txt)                                    # el texto completo (con su emoji), por si se necesita
 
     def _open_support_mail(self):
         try:
@@ -6795,8 +6817,9 @@ def launch(initial_file: str = ""):
     _anim.install_button_fx(app)           # brillo al pasar el ratón sobre los botones
     _anim.install_dialog_fx(app)           # las ventanas aparecen con fundido
 
-    # Fuente del sistema nativa (sin avisos de alias)
-    family_to_use = ".AppleSystemUIFont" if sys.platform == "darwin" else "Segoe UI"
+    # v7: Inter (incluida en la app) en todo; si no se pudiera cargar, la del sistema
+    from src.ui import fonts as _fonts
+    family_to_use = _fonts.family() or (".AppleSystemUIFont" if sys.platform == "darwin" else "Segoe UI")
     app.setFont(QFont(family_to_use, 12))
 
     _log_startup("Iniciando cache de hardware...")

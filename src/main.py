@@ -422,6 +422,32 @@ def run_selftest() -> int:
         assert _fc69.interval_ms() <= 8 and _fc69.clock() is not None
         print("  ✓ Apertura animada y reloj de animación ≥120 fps operativos")
 
+        # 7.0: pantalla de análisis con % real, iconos propios, Inter, sombras, onda degradada y «¡lista!»
+        from src.ui.analysis_stage import AnalysisStage as _AS7, ProgressModel as _PM7
+        from src.ui import icons as _ic7, fonts as _fo7, success_burst as _sb7, shadows as _sh7
+        from src.analysis import eta as _eta7
+        _st7 = _AS7()
+        _st7.start("selftest.wav", live=False)
+        _st7.set_stage(3, 40, 1.0, "Cargando audio…")
+        _st7.set_envelope([0.3, 0.9, 0.6] * 47)
+        _st7.set_facts({"bpm": 128.0, "camelot": "8A", "key": "Am"})
+        for _t7 in (0.0, 0.6, 2.0):
+            assert not _st7.render(_t7).isNull()
+        _st7.deleteLater()
+        _pm7 = _PM7(0.0)
+        _pm7.on_stage(0, 50, 1.0, 0.0)
+        assert 0 < _pm7.step(0.5) < 50
+        assert _eta7.AnalysisEta("/no/existe.wav").expected("load") > 0
+        from PySide6.QtWidgets import QPushButton as _QPB7
+        _bt7 = _QPB7("🧰 Herramientas")
+        assert _ic7.iconize(_bt7) and not _bt7.icon().isNull()
+        _bt7.deleteLater()
+        assert _fo7.ensure() and _fo7.family() == "Inter"
+        assert not _sb7.render(0.4, size=120, dpr=1.0).isNull() and callable(_sh7.attach)
+        from src import themes as _th7
+        assert _th7.get(None).key == "carbon" and "16px" in _th7.transform_css("QFrame { border-radius: 10px; }", "carbon")
+        print("  ✓ v7: análisis con % real, Carbón Neón, iconos, Inter, sombras y animación de «lista» operativos")
+
         # Diseño 5.0: interruptor animado (QPropertyAnimation + Property), pantalla de destino, paso ② / ③, Estudio y avisos
         from PySide6.QtWidgets import QMainWindow as _QMW
         from src.ui import anim as _anim5
@@ -478,7 +504,7 @@ def run_selftest() -> int:
         print("  ✓ 5.2: «+ Corte», 3 formatos de vídeo a la vez y aviso de previa generada operativos")
         # 5.3: temas, transiciones con fotos, revelado de la onda y carátula legible del archivo firmado
         from src import themes as _th
-        assert set(_th.theme_keys()) == {"original", "onedark", "light"}
+        assert set(_th.theme_keys()) == {"carbon", "original", "onedark", "light"}
         assert _th.transform_hex("#ff1e38", "onedark") != "#ff1e38" and _th.transform_hex("#10131a", "light") != "#10131a"
         from src.ui import anim as _an53
         assert callable(_an53.snapshot_transition) and callable(_an53.wipe_reveal)

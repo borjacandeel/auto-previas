@@ -85,6 +85,8 @@ cfg["language"] = os.environ.get("CAPTURE_LANG", "es")   # capturas en inglés p
 C.save(cfg)
 from src import i18n
 i18n.set_language(os.environ.get("CAPTURE_LANG", "es"))
+from src import themes as _themes
+_themes.install(os.environ.get("CAPTURE_THEME") or _themes.DEFAULT_THEME)   # el aspecto por defecto (Carbón Neón), como lo ve el cliente
 
 import src.ui.app as A
 from src.__version__ import __version__
@@ -192,7 +194,13 @@ _T.finish(False); pump(10)
 # ── 2. Análisis en curso ──────────────────────────────────────────────────
 w._stack.setCurrentIndex(1)
 w._analysis_page.start(TRACK_NAME)
-w._analysis_page.update_progress(58, "Detectando secciones y drops…")
+_ap = w._analysis_page
+_ap.set_stage(3, 30, 2.0, "Cargando audio…")
+_ap.set_stage(30, 62, 4.0, "Detectando BPM, beat grid y tonalidad…")
+_ap.set_envelope(np.abs(np.sin(np.linspace(0, 9, 140))) * np.linspace(.35, 1, 140) + .15)
+_ap.set_facts({"bpm": 128.0, "camelot": "8A", "key": "Am"})
+_ap.set_stage(62, 90, 2.0, "Detectando secciones y drops…")
+_ap.update_progress(74, "Detectando secciones y drops…")
 pump(30, 0.02)
 save(grab(w), "02_analisis")
 

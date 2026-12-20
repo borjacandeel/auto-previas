@@ -118,14 +118,9 @@ def _tinted(img: QImage, color: QColor) -> QImage:
 
 
 def _load_font(px: float, weight=QFont.Bold) -> QFont:
-    family = None
     try:
-        from src.config import get_assets_dir
-        f = get_assets_dir() / "fonts" / "Inter-Bold.otf"
-        if f.exists():
-            fid = QFontDatabase.addApplicationFont(str(f))
-            fams = QFontDatabase.applicationFontFamilies(fid) if fid >= 0 else []
-            family = fams[0] if fams else None
+        from src.ui import fonts as _fonts
+        family = _fonts.family()                   # v7: todas las Inter se registran una sola vez
     except Exception:
         family = None
     font = QFont(family) if family else QFont()

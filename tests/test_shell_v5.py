@@ -60,10 +60,12 @@ def test_cabecera_con_menus_herramientas_y_ayuda(monkeypatch, edition, plus):
     w = A.MainWindow()
     assert w._btn_tools.menu() is w._tools_menu and w._btn_help.menu() is w._help_menu
     assert not w._btn_recents.isVisible() and not w._btn_sign.isVisible()          # los botones sueltos ya no están
-    textos = [a.text() for a in w._tools_menu.actions() if not a.isSeparator()]
+    textos = [a.data() for a in w._tools_menu.actions() if not a.isSeparator()]       # texto completo (con emoji)
+    assert all(not a.icon().isNull() and a.text()[0].isalpha() for a in w._tools_menu.actions() if not a.isSeparator())
     assert any("Recientes" in t for t in textos)
     assert any(t.startswith("🔒") for t in textos) == (not plus)                     # Basic: lo de Plus con candado
-    assert [a.text() for a in w._help_menu.actions() if not a.isSeparator()][:2] == ["🎓 Guía de 2 minutos", "⌨ Atajos de teclado"]
+    assert [a.data() for a in w._help_menu.actions() if not a.isSeparator()][:2] == ["🎓 Guía de 2 minutos", "⌨ Atajos de teclado"]
+    assert [a.text() for a in w._help_menu.actions() if not a.isSeparator()][:2] == ["Guía de 2 minutos", "Atajos de teclado"]
     _cerrar(w)
 
 

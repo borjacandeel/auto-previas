@@ -1,5 +1,5 @@
 """
-AutoPrevias — Temas de la aplicación (Original · One Dark · Claro) y espacio para más en el futuro.
+AutoPrevias — Temas de la aplicación (Carbón Neón · Original · One Dark · Claro) y espacio para más en el futuro.
 
 Cómo funciona (sin tocar las ~350 definiciones de color de la interfaz):
 · La interfaz está dibujada con la paleta «Original» (oscura, con acento carmesí). Cada tema es una TRANSFORMACIÓN de esa
@@ -21,7 +21,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Optional
 
-DEFAULT_THEME = "original"
+BASE_THEME = "original"        # la paleta con la que está dibujada la interfaz (no transforma nada)
+DEFAULT_THEME = "carbon"       # el aspecto por defecto (v7.0.0): Carbón Neón
 
 
 @dataclass(frozen=True)
@@ -36,9 +37,17 @@ class Theme:
     accent_sat: float = 1.0                     # factor de saturación del acento
     accent_light: float = 0.0                   # ajuste de luminosidad del acento (-1..1)
     swatch: tuple = ("#0a0b0e", "#181b22", "#ff1e38", "#eceef2")    # fondo, tarjeta, acento, texto (para la vista previa)
+    radius_scale: float = 1.0                   # factor de los «border-radius» de las hojas de estilo (esquinas más redondas)
 
 
 THEMES: dict = {
+    "carbon": Theme(
+        "carbon", "Carbón Neón", "Negro puro con bordes en rojo oscuro y esquinas más redondeadas. Acento carmesí.", True,
+        anchors=((0.000, "#000000"), (0.046, "#000000"), (0.062, "#0b0b0e"), (0.075, "#111114"),
+                 (0.085, "#141418"), (0.100, "#1a1a1f"), (0.135, "#34111a"), (0.150, "#42141e"), (0.180, "#521826"),
+                 (0.250, "#46464f"), (0.350, "#62626d"), (0.560, "#90909b"), (0.690, "#b3b3bc"), (0.780, "#c6c6ce"),
+                 (0.930, "#e8e8ec"), (1.000, "#ffffff")),
+        accent_hue=None, swatch=("#000000", "#141418", "#ff1e38", "#e8e8ec"), radius_scale=1.6),
     "original": Theme("original", "Original", "El oscuro de siempre, con acento carmesí.", True, swatch=("#0a0b0e", "#181b22", "#ff1e38", "#eceef2")),
     "onedark": Theme(
         "onedark", "One Dark", "Gris pizarra suave inspirado en Atom One Dark, con acento azul.", True,
@@ -56,7 +65,7 @@ THEMES: dict = {
         accent_hue=None, swatch=("#f1f3f7", "#ffffff", "#e8203a", "#1b2030")),
 }
 
-_current: str = DEFAULT_THEME
+_current: str = BASE_THEME
 _installed = False
 _originals: dict = {}
 
@@ -71,6 +80,11 @@ def theme_keys() -> list:
 
 def get(key: Optional[str]) -> Theme:
     return THEMES.get(key or DEFAULT_THEME, THEMES[DEFAULT_THEME])
+
+
+def radius(r: float, theme_key: Optional[str] = None) -> float:
+    """Radio de esquina de un dibujo propio (QPainter) en el tema: más redondo en Carbón Neón."""
+    return r * get(theme_key or _current).radius_scale
 
 
 # ── transformación de colores ────────────────────────────────────────────────────────────────────────
@@ -102,7 +116,7 @@ def _clamp01(v: float) -> float:
 def transform_rgb(theme_key: str, r: int, g: int, b: int, a: int = 255) -> tuple:
     """(r, g, b) de la paleta original → (r, g, b) del tema."""
     th = get(theme_key)
-    if th.key == DEFAULT_THEME:
+    if th.key == BASE_THEME:
         return r, g, b
     y = _lum(r, g, b)
     if a < 255 and y < 0.10:                       # negros translúcidos
@@ -157,10 +171,28 @@ _HEX = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(
 _RGBA = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+%?)\s*)?\)")
 
 
+_RADIUS = re.compile(r"((?:border(?:-(?:top|bottom)-(?:left|right))?-radius)\s*:\s*)([\d.]+)px")
+
+
 def transform_css(css: str, theme_key: Optional[str] = None) -> str:
-    """Pasa por el tema todos los colores de una hoja de estilo (o de un HTML): #hex y rgb()/rgba()."""
+    """Pasa por el tema todos los colores de una hoja de estilo (o de un HTML): #hex y rgb()/rgba(); y los radios de esquina."""
     key = theme_key or _current
-    if get(key).key == DEFAULT_THEME or not css or ("#" not in css and "rgb" not in css):
+    if get(key).key == BASE_THEME or not css:
+        return css
+    return _transform_css_cached(css, get(key).key)
+
+
+@lru_cache(maxsize=4096)
+def _transform_css_cached(css: str, key: str) -> str:
+    scale = get(key).radius_scale
+    if scale != 1.0 and "radius" in css:
+        def radrep(m):
+            v = float(m.group(2))
+            nv = v if v >= 99 else v * scale
+            txt = f"{nv:.1f}".rstrip("0").rstrip(".")
+            return f"{m.group(1)}{txt}px"
+        css = _RADIUS.sub(radrep, css)
+    if "#" not in css and "rgb" not in css:
         return css
 
     def hexrep(m):
@@ -187,7 +219,7 @@ def install(key: Optional[str]) -> str:
     global _current, _installed
     th = get(key)
     _current = th.key
-    if th.key == DEFAULT_THEME or _installed:
+    if th.key == BASE_THEME or _installed:
         return _current
     from PySide6 import QtGui, QtWidgets
     try:
@@ -330,7 +362,7 @@ def uninstall() -> None:
     """Deshace los parches (para las pruebas)."""
     global _current, _installed
     if not _installed:
-        _current = DEFAULT_THEME
+        _current = BASE_THEME
         return
     from PySide6 import QtGui, QtWidgets
     QtGui.QColor = _originals["QColor"]
@@ -350,7 +382,7 @@ def uninstall() -> None:
     except Exception:
         pass
     _installed = False
-    _current = DEFAULT_THEME
+    _current = BASE_THEME
 
 
 def install_from_config() -> str:
@@ -359,7 +391,7 @@ def install_from_config() -> str:
         from src.config import load
         return install(str(load().get("theme") or DEFAULT_THEME))
     except Exception:
-        return DEFAULT_THEME
+        return BASE_THEME
 
 
 def restart_application() -> bool:

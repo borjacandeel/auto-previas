@@ -519,12 +519,14 @@ class _SnapOverlay(QWidget):
     """Capa OPACA que solo dibuja dos fotos (la pantalla de antes y la de después). Cada fotograma es un par de blits de
     píxeles: no se vuelve a pintar ningún widget de debajo (la onda, los reproductores…), por eso no da tirones."""
 
-    def __init__(self, parent: QWidget, old, new, dx: int, dy: int = 0):
+    def __init__(self, parent: QWidget, old, new, dx: int, dy: int = 0, push: bool = False):
         super().__init__(parent)
         self.setAttribute(_Qt.WA_TransparentForMouseEvents, True)
         self.setAttribute(_Qt.WA_OpaquePaintEvent, True)
         self.setAttribute(_Qt.WA_NoSystemBackground, True)
         self._old, self._new, self._dx, self._dy, self._t = old, new, dx, dy, 0.0
+        self._push = push                       # v7: la pantalla vieja sale por un lado mientras la nueva entra por el otro
+        self._bg = parent.palette().window().color()
         self._size = parent.size()
         self.setGeometry(parent.rect())
         self.show()
@@ -536,14 +538,24 @@ class _SnapOverlay(QWidget):
 
     def paintEvent(self, _e):
         p = QPainter(self)
-        p.drawPixmap(0, 0, self._old)
         t = self._t
-        p.setOpacity(t)
-        p.drawPixmap(int(self._dx * (1 - t)), int(self._dy * (1 - t)), self._new)
+        if self._push:
+            p.fillRect(self.rect(), self._bg)
+            out = max(0.0, 1.0 - t * 1.6)                  # la vieja se apaga en el primer 60 % del recorrido
+            if out > 0:
+                p.setOpacity(out)
+                p.drawPixmap(int(round(-self._dx * 0.45 * t)), 0, self._old)
+            p.setOpacity(min(1.0, t * 1.25))
+            p.drawPixmap(int(round(self._dx * (1 - t))), 0, self._new)
+        else:
+            p.drawPixmap(0, 0, self._old)
+            p.setOpacity(t)
+            p.drawPixmap(int(self._dx * (1 - t)), int(self._dy * (1 - t)), self._new)
         p.end()
 
 
-def snapshot_transition(container: QWidget, switch_fn, direction: int = 1, ms: int = 300, slide: int = 30) -> None:
+def snapshot_transition(container: QWidget, switch_fn, direction: int = 1, ms: int = 300, slide: int = 30,
+                        push: bool = False) -> None:
     """Hace `switch_fn()` (cambiar de paso, de pantalla, entrar al Estudio…) y lo cubre con un fundido + deslizamiento
     suave hecho con dos fotos del contenedor. Sin animaciones activadas (o con la ventana oculta/diminuta), cambia al instante.
 
@@ -571,7 +583,9 @@ def snapshot_transition(container: QWidget, switch_fn, direction: int = 1, ms: i
         new = container.grab()
         if old.isNull() or new.isNull():
             return
-        ov = _SnapOverlay(container, old, new, dx=int(slide * (1 if direction >= 0 else -1)))
+        if push and slide <= 0:
+            slide = int(min(180, max(60, container.width() * 0.14)))
+        ov = _SnapOverlay(container, old, new, dx=int(slide * (1 if direction >= 0 else -1)), push=push)
         container._snap_overlay = ov
 
         def _end():
@@ -594,7 +608,8 @@ def snapshot_transition(container: QWidget, switch_fn, direction: int = 1, ms: i
                 ov.set_t(t)
             except RuntimeError:
                 pass
-        container._snap_anim = animate_value(container, 0.0, 1.0, ms, _frame, QEasingCurve.OutCubic, _end, key="_snap_anim")
+        container._snap_anim = animate_value(container, 0.0, 1.0, ms, _frame,
+                                             QEasingCurve.OutQuint if push else QEasingCurve.OutCubic, _end, key="_snap_anim")
     except RuntimeError:
         pass
 

@@ -119,6 +119,11 @@ def warm_engine(seconds: float = 30.0, stop=None) -> bool:
         if stop():
             return False
         analyze_structure(y, sr, grid)
+        try:
+            from src.analysis import eta as _eta
+            _eta.mark_warm()                    # el primer tema ya no paga el arranque del motor (barra de % real)
+        except Exception:
+            pass
         return True
     finally:
         fastdsp.clear_hpss_cache_if(y)

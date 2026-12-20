@@ -63,7 +63,7 @@ desarrolladas por terceros. A continuación se detallan las licencias correspond
 ----------------------
 - Sitio web: https://rsms.me/inter/
 - Licencia: SIL Open Font License 1.1 (texto en assets/fonts/Inter-LICENSE-OFL.txt).
-- Uso: Textos del vídeo animado Radical Neón.
+- Uso: Tipografía de toda la interfaz (pesos Regular a Black) y textos del vídeo animado Radical Neón.
 
 --------------------------------------------------------------------------------
 Mozilla CA certificate bundle (assets/cacert.pem)

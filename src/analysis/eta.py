@@ -1,4 +1,4 @@
-"""Porcentaje REAL del análisis (v6.9.1).
+"""Porcentaje REAL del análisis (v7.0.0).
 
 El análisis no puede contar «cuánto le falta» por dentro sin tocar el motor (y el motor no se toca: los
 resultados tienen que salir idénticos). Así que el porcentaje se reparte por TIEMPO: cada paso ocupa en la
@@ -22,9 +22,11 @@ DEFAULTS = {
     "bpm_per_min": 1.25,    # BPM + rejilla de beats (la tonalidad va a la vez)
     "struct_per_min": 0.55, # estructura musical
     "plan_base": 0.05,      # plan de la previa
+    "load_cold": 2.0,       # extra del PRIMER análisis tras abrir la app (se cargan librerías y se prepara el motor)
 }
 ALPHA = 0.35                # peso del último análisis en la media
 _FILE = "analysis_timing.json"
+_warm = False               # ¿ya hubo un análisis en esta sesión de la app? (el primero tarda más en cargar)
 
 
 def _path() -> Path | None:
@@ -94,13 +96,14 @@ class AnalysisEta:
         self.marks: dict[str, float] = {}
         self._t = {}
         self.pct = 0.0
+        self.cold = not _warm
         self._ranges = self._plan_ranges(0.0, "load")
 
     # ── tiempos esperados ───────────────────────────────────────────────────
     def expected(self, stage: str) -> float:
         r = self.rates
         if stage == "load":
-            return r["load_base"] + r["load_per_mb"] * self.mb
+            return r["load_base"] + r["load_per_mb"] * self.mb + (r["load_cold"] if self.cold else 0.0)
         if stage == "bpm":
             return r["bpm_per_min"] * self.minutes
         if stage == "struct":
@@ -154,8 +157,12 @@ class AnalysisEta:
                 r[key] = (1 - ALPHA) * r[key] + ALPHA * value
 
         if "load" in m:
-            # la parte fija se queda; se aprende el coste por MB (con un mínimo para no dividir por casi cero)
-            mix("load_per_mb", max(0.0, m["load"] - r["load_base"]) / max(1.0, self.mb))
+            if self.cold:
+                # primer análisis de la sesión: se aprende lo que cuesta «arrancar el motor»
+                mix("load_cold", max(0.0, m["load"] - r["load_base"] - r["load_per_mb"] * self.mb))
+            else:
+                # la parte fija se queda; se aprende el coste por MB (con un mínimo para no dividir por casi cero)
+                mix("load_per_mb", max(0.0, m["load"] - r["load_base"]) / max(1.0, self.mb))
         if "bpm" in m and self.minutes > 0.2:
             mix("bpm_per_min", m["bpm"] / self.minutes)
         if "struct" in m and self.minutes > 0.2:
@@ -163,4 +170,11 @@ class AnalysisEta:
         if "plan" in m:
             mix("plan_base", m["plan"])
         save_rates(r)
+        mark_warm()
         return r
+
+
+def mark_warm() -> None:
+    """El motor ya está cargado en esta sesión: los análisis siguientes no tienen el extra de arranque."""
+    global _warm
+    _warm = True

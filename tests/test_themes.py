@@ -1,4 +1,4 @@
-"""Temas de la app (Original · One Dark · Claro): transformación de colores, parches de Qt y selector en Ajustes."""
+"""Temas de la app (Carbón Neón · Original · One Dark · Claro): transformación de colores, parches de Qt y selector en Ajustes."""
 import os
 import subprocess
 import sys
@@ -34,8 +34,8 @@ def _lum(h):
     return themes._lum(r, g, b)
 
 
-def test_hay_tres_temas_y_el_original_no_cambia_nada():
-    assert themes.theme_keys() == ["original", "onedark", "light"]
+def test_hay_cuatro_temas_y_el_original_no_cambia_nada():
+    assert themes.theme_keys() == ["carbon", "original", "onedark", "light"]
     for h in ("#0a0b0e", "#ff1e38", "#eceef2", "#2ed573", "#ffffff"):
         assert themes.transform_hex(h, "original") == h
     assert themes.transform_css("QFrame { background: #10131a; color: rgba(255,30,56,.5); }", "original").count("#10131a") == 1
@@ -146,9 +146,9 @@ def test_el_selector_de_tema_guarda_la_eleccion_y_pide_reiniciar(monkeypatch):
 
     monkeypatch.setattr("src.ui.about.QMessageBox", _Box)
     d = LicenseDialog("5.3.0", "plus")
-    assert set(d._theme_tiles) == set(themes.theme_keys()) and d._theme_tiles["original"].isChecked()
+    assert set(d._theme_tiles) == set(themes.theme_keys()) and d._theme_tiles["carbon"].isChecked()   # v7: Carbón Neón por defecto
     d._theme_tiles["onedark"].click()
-    assert C.load()["theme"] == "onedark" and d._theme_tiles["onedark"].isChecked() and not d._theme_tiles["original"].isChecked()
+    assert C.load()["theme"] == "onedark" and d._theme_tiles["onedark"].isChecked() and not d._theme_tiles["carbon"].isChecked()
     assert asked and "reiniciar" in asked[0].lower()
     assert "reiniciar" in d._lbl_theme.text().lower()
     d._theme_tiles["original"].click()                                 # volver al tema en marcha: no pregunta
