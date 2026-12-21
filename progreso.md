@@ -2575,3 +2575,5 @@ Arreglo en `src/themes.py`:
 - Diálogos: `QComboBox QLineEdit` sin borde ni radio propio; «Guardar preset» con 560 px de ancho mínimo (cortaba las casillas).
 
 Auditoría automática (script en el scratchpad): recorre todos los widgets visibles de Inicio, ②, ③ y 12 diálogos y comprueba que ningún radio aplicable supera la mitad del lado → 0 casos (sin el guardián salían 19). Test `tests/test_radius_guard.py` (3). Suite completa **567 passed, 1 skipped**; selftests plus/basic/demo OK.
+
+**Publicada:** run 119, Release v7.1.1 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS, 2 PDF).
