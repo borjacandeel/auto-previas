@@ -569,7 +569,10 @@ class WaveformWidget(QWidget):
                 border-left: 3px solid #ff1e38;
                 border-radius: 4px; padding: 2px 7px; letter-spacing: 0.5px;
             """)
-            i18n.set_text(self._hint_lbl, "Arrastra las líneas 🟩 verdes (inicio) o 🟥 rojas (fin) para ajustar qué va a la previa")
+            if getattr(self, "_locked", False):          # AutoPrevias Demo: los cortes no se pueden mover
+                i18n.set_text(self._hint_lbl, "Los cortes los elige AutoPrevias")
+            else:
+                i18n.set_text(self._hint_lbl, "Arrastra las líneas 🟩 verdes (inicio) o 🟥 rojas (fin) para ajustar qué va a la previa")
         else:
             i18n.set_text(self._badge_mode, "✨ Previa Generada · Escucha Final")
             self._badge_mode.setStyleSheet("""
@@ -1103,6 +1106,8 @@ class WaveformWidget(QWidget):
     def set_locked(self, locked: bool = True):
         """AutoPrevias Demo: los cortes quedan fijos (no se pueden mover, estirar, ni añadir efectos) y se ocultan los botones ▶ ✕."""
         self._locked = bool(locked)
+        if self._locked and getattr(self, "_hint_lbl", None) is not None:
+            i18n.set_text(self._hint_lbl, "Los cortes los elige AutoPrevias")
         for hl in getattr(self, "_plan_highlights", []):
             try:
                 hl.setMovable(not self._locked)

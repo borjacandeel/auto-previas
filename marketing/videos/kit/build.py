@@ -719,11 +719,15 @@ def build(vid: str, render=True, voice=True):
     js = (HERE / "runtime.js").read_text()
     mb = (PROMO / "compositions" / "components" / "motion-blur.html").read_text()
     i0 = mb.index("<script>"); j0 = mb.index("</script>", i0) + len("</script>")
+    gsap_src = "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"
+    if (HERE / "vendor" / "gsap.min.js").exists():          # copia local (sin depender del CDN; no se sube al repo)
+        shutil.copy(HERE / "vendor" / "gsap.min.js", work / "assets" / "gsap.min.js")
+        gsap_src = "assets/gsap.min.js"
     html = f"""<!doctype html>
 <html lang="{spec['lang']}"><head><meta charset="UTF-8" /><meta name="viewport" content="width={W_}, height={H_}" />
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script src="{gsap_src}"></script>
 <style>{css}</style></head><body class="{'h' if land else ''}">
-<div id="root" data-composition-id="main" data-start="0" data-duration="{total:.3f}" data-width="{W_}" data-height="{H_}" data-fps="30">
+<div id="root" data-composition-id="main" data-start="0" data-duration="{total:.3f}" data-width="{W_}" data-height="{H_}" data-fps="{int(spec.get('fps', 30))}">
 <div id="bg"></div><div id="gridlines"></div>
 <div id="world">
 {sc_html}</div>
@@ -743,9 +747,14 @@ def build(vid: str, render=True, voice=True):
     out.mkdir(exist_ok=True)
     raw = work / "render.mp4"
     log = (work / "render.log").open("w")
-    subprocess.run(NODE + ["render", "-o", str(raw)], cwd=work, stdout=log, stderr=subprocess.STDOUT, check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-c:v", "libx264", "-crf", "25", "-preset", "slow",
-                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out / f"{vid}.mp4")], check=True)
+    fps = int(spec.get("fps", 30))
+    uhd = spec.get("res") == "4k"                # 4K: misma composición, Chrome la dibuja al doble de densidad
+    extra = ["--fps", str(fps)] + (["--resolution", "landscape-4k" if land else "portrait-4k"] if uhd else [])
+    subprocess.run(NODE + ["render", "-o", str(raw)] + extra, cwd=work, stdout=log, stderr=subprocess.STDOUT, check=True)
+    enc = (["-crf", "18", "-preset", "slow", "-profile:v", "high"] if uhd else ["-crf", "25", "-preset", "slow"])
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-c:v", "libx264"] + enc +
+                   ["-r", str(fps), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k" if uhd else "160k",
+                    "-movflags", "+faststart", str(out / f"{vid}.mp4")], check=True)
     print(f"[{vid}] listo → {out / (vid + '.mp4')}")
     return work
 

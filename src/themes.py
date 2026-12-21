@@ -167,6 +167,13 @@ def transform_hex(h: str, theme_key: Optional[str] = None) -> str:
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
+def alpha(color: str, a255: int) -> str:
+    """Color con transparencia para hojas de estilo de Qt: «rgba(r, g, b, a)». (Ojo: en Qt «#rrggbbaa» NO existe:
+    ocho cifras se leen como «#aarrggbb», y «{ACCENT}1a» salía de otro color.)"""
+    body = color.lstrip("#")
+    return f"rgba({int(body[0:2], 16)}, {int(body[2:4], 16)}, {int(body[4:6], 16)}, {int(a255)})"
+
+
 _HEX = re.compile(r"(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z])")
 _RGBA = re.compile(r"rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*([\d.]+%?)\s*)?\)")
 

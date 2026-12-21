@@ -18,6 +18,7 @@ Cambios vs v1:
 - Compatible Windows + macOS (sin Win32 ni AppKit)
 """
 
+from src.themes import alpha as _alpha
 import math
 import time
 import random
@@ -378,7 +379,7 @@ def _input_style() -> str:
             border-radius: 6px;
             font-size: 11px;
             padding: 0 6px;
-            selection-background-color: {ACCENT}44;
+            selection-background-color: {_alpha(ACCENT, 0x44)};
         }}
         QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
             border: 1px solid {ACCENT};
@@ -408,7 +409,7 @@ def _table_style() -> str:
             font-size: 11px;
             border: none;
             gridline-color: transparent;
-            selection-background-color: {ACCENT}22;
+            selection-background-color: {_alpha(ACCENT, 0x22)};
             outline: none;
         }}
         QTableWidget::item {{
@@ -1301,9 +1302,9 @@ class BrandingCard(QFrame):
         if path:
             i18n.set_text(self._badge, "PERSONALIZADA")
             self._badge.setStyleSheet(f"""
-                background: {GREEN}22; color: {GREEN};
+                background: {_alpha(GREEN, 0x22)}; color: {GREEN};
                 font-size: 8.5px; font-weight: 700;
-                padding: 2px 6px; border-radius: 4px; border: 1px solid {GREEN}44;
+                padding: 2px 6px; border-radius: 4px; border: 1px solid {_alpha(GREEN, 0x44)};
             """)
             self._btn_reset_cover.setVisible(True)
         else:
@@ -3330,7 +3331,7 @@ class ResultPanel(QWidget):
         if plus and self._chk_wav.isChecked():
             parts.append("WAV 24b")
         if self._chk_mp3.isChecked() or self._chk_video.isChecked():
-            parts.append("MP3 128k" if self._chk_promo.isChecked() else "MP3 320k")
+            parts.append("MP3 128k" if (self._chk_promo.isChecked() or get_edition() == "demo") else "MP3 320k")
         if plus and self._chk_flac.isChecked():
             parts.append("FLAC")
         if self._chk_video.isChecked():
@@ -5176,9 +5177,9 @@ class ResultPanel(QWidget):
             self._badge_basic.setAlignment(Qt.AlignCenter)
             self._badge_basic.setMaximumHeight(30)
             self._badge_basic.setStyleSheet(f"""
-                background: {ACCENT}1a;
+                background: {_alpha(ACCENT, 0x1a)};
                 color: {ACCENT};
-                border: 1px solid {ACCENT}55;
+                border: 1px solid {_alpha(ACCENT, 0x55)};
                 border-radius: 6px;
                 font-size: 10px;
                 font-weight: 700;
@@ -5203,12 +5204,16 @@ class ResultPanel(QWidget):
         for w in (self._chk_video, self._combo_vend, self._row_look_widget, self._lbl_vbasic, self._btn_vlock,
                   self._chk_advanced, self._btn_adv, self._card_startend):
             w.setVisible(False)
-        for name in ("_detail_card", "_btn_quick_cut", "_fx_palette", "_card_video", "_card_formats_video"):
+        for name in ("_detail_card", "_btn_quick_cut", "_card_f_video", "_row_video_title_widget"):
             w = getattr(self, name, None)
             if w is not None:
                 w.setVisible(False)
         if HAS_WAVEFORM:
             self._waveform.set_locked(True)              # los cortes los elige AutoPrevias: no se pueden mover ni estirar
+            self._waveform.set_fx_enabled(False)         # v7.0.1: sin paleta de efectos (en la Demo no se pueden poner)
+        if getattr(self, "_lbl_wave_hint", None) is not None:
+            i18n.set_text(self._lbl_wave_hint, "Las zonas marcadas son lo que entra en la previa: las elige AutoPrevias. "
+                                               "Con Basic o Plus puedes moverlas y añadir efectos.")
         try:
             self._apply_duration_preset(60)
         except Exception:

@@ -3,6 +3,12 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [7.0.1] - 2026-12-21
+
+### Corregido
+- **AutoPrevias Demo:** ya no enseña la paleta de efectos bajo la onda ni la tarjeta de vídeo, que en la Demo no se podían usar. Los textos ya no invitan a arrastrar los cortes (en la Demo los elige AutoPrevias) y el resumen antes de generar dice la calidad real: MP3 128k.
+- **Colores con transparencia:** la franja «DEMO GRATUITA» / «BÁSICA», algunos bordes del reproductor, los presets y las selecciones de las listas salían con un tono equivocado (verdoso); ahora se ven con el color de Radical Records.
+
 ## [7.0.0] - 2026-12-20
 
 Gran actualización de diseño: AutoPrevias estrena aspecto y una pantalla de análisis nueva.

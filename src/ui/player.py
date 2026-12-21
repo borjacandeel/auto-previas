@@ -12,6 +12,7 @@ Características:
 
 from __future__ import annotations
 
+from src.themes import alpha as _alpha
 from pathlib import Path
 
 import numpy as np
@@ -466,7 +467,7 @@ class PlayerWidget(QWidget):
             }}
             QPushButton:hover {{
                 background: {_BG5};
-                border-color: {_ACCENT}44;
+                border-color: {_alpha(_ACCENT, 0x44)};
             }}
             QPushButton:disabled {{
                 background: {_BG3};
@@ -480,9 +481,9 @@ class PlayerWidget(QWidget):
         if is_source:
             self._btn_mode_source.setStyleSheet(f"""
                 QPushButton {{
-                    background: {_ACCENT}25;
+                    background: {_alpha(_ACCENT, 0x25)};
                     color: {_ACCENT};
-                    border: 1px solid {_ACCENT}66;
+                    border: 1px solid {_alpha(_ACCENT, 0x66)};
                     border-radius: 5px;
                     font-size: 10px;
                     font-weight: 700;
@@ -522,9 +523,9 @@ class PlayerWidget(QWidget):
             """)
             self._btn_mode_preview.setStyleSheet(f"""
                 QPushButton {{
-                    background: {_GREEN}25;
+                    background: {_alpha(_GREEN, 0x25)};
                     color: {_GREEN};
-                    border: 1px solid {_GREEN}66;
+                    border: 1px solid {_alpha(_GREEN, 0x66)};
                     border-radius: 5px;
                     font-size: 10px;
                     font-weight: 700;
@@ -921,9 +922,9 @@ class PlayerWidget(QWidget):
         if self._loop_enabled:
             self._btn_loop.setStyleSheet(f"""
                 QPushButton {{
-                    background: {_GREEN}28;
+                    background: {_alpha(_GREEN, 0x28)};
                     color: {_GREEN};
-                    border: 1px solid {_GREEN}88;
+                    border: 1px solid {_alpha(_GREEN, 0x88)};
                     border-radius: 5px;
                     font-size: 11px;
                     font-weight: 800;
@@ -941,7 +942,7 @@ class PlayerWidget(QWidget):
                 }}
                 QPushButton:hover {{
                     background: {_BG5};
-                    border-color: {_ACCENT}44;
+                    border-color: {_alpha(_ACCENT, 0x44)};
                 }}
             """)
             self._btn_loop.setToolTip("Modo Bucle continuo (Loop infinito)")

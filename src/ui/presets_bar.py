@@ -3,6 +3,7 @@ AutoPrevias — Barra de presets (firma y estilo guardados como archivos con nom
 """
 from __future__ import annotations
 
+from src.themes import alpha as _alpha
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget,
@@ -130,7 +131,7 @@ class PresetBar(QWidget):
         b.setCursor(Qt.PointingHandCursor)
         b.setToolTip(tip)
         if primary:
-            b.setStyleSheet(f"QPushButton {{ background: {ACCENT}33; color: {ACCENT}; border: 1px solid {ACCENT}66;"
+            b.setStyleSheet(f"QPushButton {{ background: {_alpha(ACCENT, 0x33)}; color: {ACCENT}; border: 1px solid {_alpha(ACCENT, 0x66)};"
                             "border-radius: 5px; padding: 0 10px; font-size: 10.5px; font-weight: 700; }")
         else:
             b.setStyleSheet(f"QPushButton {{ background: {BG4}; color: {TEXT_MID}; border: 1px solid {BORDER};"

@@ -1,4 +1,5 @@
 """Estilo común (tema oscuro Radical Records) para los diálogos secundarios."""
+from src.themes import alpha as _alpha
 
 BG, BG2, BG3, BORDER = "#0a0b0e", "#121419", "#1a1c22", "#232733"
 TEXT, TEXT2 = "#eceef2", "#8c93a4"
@@ -40,7 +41,7 @@ DIALOG_QSS = f"""
         background: {BG2}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px;
         gridline-color: {BORDER}; font-size: 12px; outline: none;
     }}
-    QTableWidget::item:selected, QListWidget::item:selected {{ background: {ACCENT}33; color: {TEXT}; }}
+    QTableWidget::item:selected, QListWidget::item:selected {{ background: {_alpha(ACCENT, 0x33)}; color: {TEXT}; }}
     QHeaderView::section {{
         background: {BG3}; color: {TEXT2}; border: none; border-bottom: 1px solid {BORDER};
         padding: 6px; font-size: 11px; font-weight: 700;

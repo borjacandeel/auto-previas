@@ -40,6 +40,12 @@ def test_demo_tiene_cuatro_plantillas_y_cortes_bloqueados(monkeypatch, tmp_path)
     assert durs[15] < durs[30] < durs[60] < durs[120]
     assert getattr(p._waveform, "_locked", False)                # los cortes no se mueven en la Demo
     assert p._detail_card.isHidden() and p._btn_quick_cut.isHidden()
+    # v7.0.1: sin paleta de efectos ni tarjeta de vídeo, y el resumen dice la calidad real (128k)
+    assert not p._waveform._fx_enabled and p._waveform._fx_palette.isHidden()
+    assert p._card_f_video.isHidden() and p._row_video_title_widget.isHidden()
+    p._update_summary()
+    assert "320k" not in p._lbl_summary.text() and "128k" in p._lbl_summary.text()
+    assert "Arrastra" not in p._lbl_wave_hint.text() and "Arrastra" not in p._waveform._hint_lbl.text()
 
 
 def test_basic_y_plus_siguen_con_dos_plantillas(monkeypatch, tmp_path):

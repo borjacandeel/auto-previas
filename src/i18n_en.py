@@ -254,6 +254,9 @@ EN = {
     "Zonas oscurecidas: quedan fuera de la previa": "Darkened areas: left out of the preview",
     "Instala pyqtgraph para ver la forma de onda": "Install pyqtgraph to see the waveform",
     "⚠ Instala pyqtgraph para ver la forma de onda\n    pip install pyqtgraph": "⚠ Install pyqtgraph to see the waveform\n    pip install pyqtgraph",
+    "Los cortes los elige AutoPrevias": "AutoPrevias picks the cuts",
+    "Las zonas marcadas son lo que entra en la previa: las elige AutoPrevias. Con Basic o Plus puedes moverlas y añadir efectos.":
+        "The marked zones are what goes into the preview: AutoPrevias picks them. With Basic or Plus you can move them and add effects.",
     "Arrastra las líneas 🟩 verdes (inicio) o 🟥 rojas (fin) para ajustar qué va a la previa": "Drag the 🟩 green (start) or 🟥 red (end) lines to adjust what goes into the preview",
     "✨ Previa Generada · Escucha Final": "✨ Generated Preview · Final Listen",
     "Previa lista · Haz clic en la onda para saltar a cualquier punto": "Preview ready · Click on the waveform to jump to any point",

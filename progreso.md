@@ -2522,3 +2522,18 @@ Pedidos del usuario: «esta animación no me acaba… la quiero con motion y rea
 Pruebas: `tests/test_v7_look.py` (10 pruebas; incluye que las 4 tarjetas de tema en ⚙ no se monten: ahora van en rejilla de 2 columnas) + ajustes en test_themes/test_shell_v5/test_v310_features → **549 passed, 1 skipped**. Selftest plus/basic/demo OK (nueva línea «v7: …»). Manuales: capturas con Carbón Neón (`capture.py` instala el tema por defecto; `CAPTURE_THEME` para otro), Basic 27 págs., Plus 40 págs., v7.0.0, sin GitHub. Vídeo de muestra (análisis + «lista», 120 fps) entregado al usuario.
 
 **Publicada:** run 116 (~59 min), Release v7.0.0 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS y 2 PDF). El run 115 se canceló antes de publicar para arreglar las tarjetas de tema montadas en ⚙.
+
+## Sesión 95 — v7.0.1 (arreglos de la Demo y de colores) + vídeo 7 «Pruébala gratis 7 días» en 4K/120 fps (2026-12-21)
+
+**Petición del usuario:** crear vídeos («4K, 120 fps, voz en castellano»); de 5 ideas eligió la 5: «Pruébala gratis 7 días» (Demo → Basic/Plus).
+
+### Vídeo n07 (`marketing/videos/specs/n07_demo_gratis_v7.py`)
+- 9 escenas, ~38,6 s: gancho «TU PREVIA PROFESIONAL GRATIS» → «AUTOPREVIAS DEMO 7 DÍAS» → capturas reales de la Demo v7 (bienvenida → análisis con % real → cortes elegidos por AutoPrevias → plantillas 30 s / 2 min con clic → exportar MP3 → «previa lista» con confeti) → «7 DÍAS GRATIS CON TUS TEMAS» → paneles Basic/Plus → cierre «Tu previa en 30 segundos» + `payhip.com/RADICALRECVLC` («PRUÉBALA EN»). Sin BPM, solo Payhip.
+- **Voz:** la de Edge (Ximena/Álvaro) NO funciona en este contenedor (host `speech.platform.bing.com` denegado y el proxy no admite WebSocket). **Decisión del usuario: la voz se generará luego con ElevenLabs.** El vídeo se ha renderizado sin voz (solo música); los textos de narración están en el spec (`vo`/`vos`) para generarlos con ElevenLabs y volver a montar (si cambian las duraciones, re-render).
+- Capturas de la Demo: nuevo `marketing/videos/kit/capture_demo.py` → `docs/manual/_work/demo/` (01_bienvenida, 02_analisis, 03_cargada, 03_p15/p30/p120, 03b_exportar, 08_generada, demo_fin + meta.json con rects).
+- **Kit en 4K/120 fps:** claves de spec `fps=120` y `res="4k"` → `hyperframes render --fps 120 --resolution portrait-4k` (misma composición, Chrome al doble de densidad) y recompresión H.264 CRF 18 a 2160×3840 120 fps. `data-fps` sale del spec. GSAP se sirve en local si existe `kit/vendor/gsap.min.js` (el CDN jsdelivr está bloqueado aquí; la copia sale de `npm pack gsap@3.14.2` y no se sube al repo, `.gitignore`). Render 4K/120 de ~39 s ≈ 4.638 fotogramas, ~1 h con 4 CPU.
+
+### v7.0.1 (bugs encontrados al capturar la Demo)
+- `_apply_demo_limits` usaba nombres de widgets anteriores a la v5 (`_fx_palette` está en la onda, no en `ResultPanel`; `_card_formats_video` ya no existe): en la Demo se veían la paleta de efectos y la tarjeta de vídeo. Ahora `waveform.set_fx_enabled(False)`, se ocultan `_card_f_video` y `_row_video_title_widget`, el resumen dice «MP3 128k» y los textos ya no dicen «Arrastra…» (`set_locked` cambia la pista de la onda; `_lbl_wave_hint` con texto propio de la Demo, traducido).
+- **Colores con alfa:** en Qt «#rrggbbaa» se lee como «#aarrggbb», así que `{ACCENT}1a` y similares (16 sitios en app, player, presets_bar, dialog_style) salían de otro color (la franja «DEMO GRATUITA»/«BÁSICA» verdosa). Nuevo `themes.alpha(color, a255)` → `rgba()`. Test `tests/test_qss_alpha.py` prohíbe el patrón.
+- Pruebas: suite completa 551 passed, 2 skipped; selftests plus/basic/demo OK (modo compilado); PDF Basic 27 págs y Plus 40 págs, versión 7.0.1, 0 menciones a GitHub.
