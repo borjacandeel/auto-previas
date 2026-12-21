@@ -12,6 +12,9 @@ pesado mientras se anima, y si el equipo va justo se saltan fotogramas pero la a
   · `cascade_rows(view, rects)`      — filas que entran en cascada (Recientes).
   · `install_menu_fx(app)`           — los menús se despliegan con fundido y un pequeño deslizamiento.
   · `spring(x)`                      — muelle amortiguado (rebote de los avisos).
+  · `cut_grow(view, old, rect)`      — v7.2: el corte nuevo crece desde su centro hasta su tamaño.
+  · `cut_dissolve(view, old, rect)`  — v7.2: el corte quitado se deshace en trocitos que se los lleva el aire.
+  · `row_shift(view, old, moves)`    — v7.2: las filas de una tabla se deslizan a su nuevo sitio.
 
 Con las animaciones apagadas (`anim.enabled()` falso: modo ahorro, «reducir movimiento», pruebas) nada de esto hace
 nada y todo funciona igual.
@@ -288,6 +291,160 @@ def ripple(host: QWidget, pos: QPoint, color=ACCENT, radius: int = 70):
     if host is None or not _enabled() or not host.isVisible():
         return None
     return Ripple(host, pos, color, radius).start()
+
+
+# ── v7.2 · corte nuevo que crece ────────────────────────────────────────────────────────────────────
+GREEN = (46, 213, 115)
+RED = (255, 71, 87)
+
+
+class CutGrow(SnapFx):
+    """Se ve la onda de antes y, desde el centro del corte nuevo, se abre una ventana con la de ahora: los bordes verde y
+    rojo salen disparados, se pasan un poco y vuelven a su sitio."""
+    DURATION = 0.62
+
+    def __init__(self, host, old_pix, rect):
+        super().__init__(host)
+        self._old = old_pix
+        self.r = QRectF(rect)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.drawPixmap(0, 0, self._old)
+        r, t = self.r, self.t
+        k = spring(seg(t, 0.0, 0.58), bounces=1.6, damping=6.0)
+        cx, half = r.center().x(), r.width() / 2 * k
+        # la etiqueta del corte sobresale de él: el resto de lo nuevo entra con un fundido
+        f = out_cubic(seg(t, 0.12, 0.5))
+        if f > 0:
+            p.setOpacity(f)
+            p.drawPixmap(0, 0, self._under)
+            p.setOpacity(1.0)
+        win = QRectF(cx - half, r.top(), 2 * half, r.height())
+        p.save()
+        p.setClipRect(win)
+        p.drawPixmap(0, 0, self._under)
+        glow = (1 - seg(t, 0.0, 0.5)) * 0.42
+        if glow > 0.01:
+            p.fillRect(win, _col((255, 255, 255), glow))
+        p.restore()
+        p.setRenderHint(QPainter.Antialiasing, True)
+        a = 1 - seg(t, 0.42, 0.62)
+        for x, c in ((win.left(), GREEN), (win.right(), RED)):
+            g = QLinearGradient(x - 14, 0, x + 14, 0)
+            g.setColorAt(0.0, _col(c, 0.0))
+            g.setColorAt(0.5, _col(c, 0.55 * a))
+            g.setColorAt(1.0, _col(c, 0.0))
+            p.fillRect(QRectF(x - 14, r.top(), 28, r.height()), g)
+            p.setPen(QPen(_col(c, a), 2.6))
+            p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()))
+        p.end()
+
+
+def cut_grow(host: QWidget, old_pix, rect):
+    if host is None or old_pix is None or rect is None or not _enabled() or not host.isVisible():
+        return None
+    return CutGrow(host, old_pix, rect).start()
+
+
+# ── v7.2 · corte quitado que se deshace ─────────────────────────────────────────────────────────────
+class CutDissolve(SnapFx):
+    """El trozo de onda del corte se rompe en cuadraditos, de izquierda a derecha, que suben y se apagan; debajo ya está
+    la onda sin él."""
+    DURATION = 0.85
+    MAX_BITS = 420
+
+    def __init__(self, host, old_pix, rect, seed: int = 5):
+        super().__init__(host)
+        self._old = old_pix
+        r = QRect(rect).intersected(self.rect())
+        side = max(7, int(math.ceil(math.sqrt(max(1, r.width() * r.height()) / self.MAX_BITS))))
+        rnd = random.Random(seed)
+        self.bits = []
+        for y in range(r.top(), r.bottom() + 1, side):
+            for x in range(r.left(), r.right() + 1, side):
+                w, h = min(side, r.right() + 1 - x), min(side, r.bottom() + 1 - y)
+                sweep = (x - r.left()) / max(1, r.width())
+                self.bits.append((QRectF(x, y, w, h), 0.26 * sweep + rnd.uniform(0.0, 0.10), rnd.uniform(-26, 46),
+                                  rnd.uniform(-74, -14), rnd.uniform(0.75, 1.15)))
+        self._d = old_pix.devicePixelRatio()
+
+    def paint_fx(self, p, t):
+        p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        d = self._d
+        for q, t0, dx, dy, sp in self.bits:
+            x = seg(t, t0, t0 + 0.46 * sp)
+            if x >= 1:
+                continue
+            src = QRectF(q.x() * d, q.y() * d, q.width() * d, q.height() * d)
+            if x <= 0:
+                p.setOpacity(1.0)
+                p.drawPixmap(q, self._old, src)
+                continue
+            k = 1 - 0.75 * x
+            c = q.center() + QPointF(dx * x * x + 10 * x, dy * out_cubic(x))
+            p.setOpacity((1 - x) ** 1.3)
+            p.drawPixmap(QRectF(c.x() - q.width() * k / 2, c.y() - q.height() * k / 2, q.width() * k, q.height() * k),
+                         self._old, src)
+        p.setOpacity(1.0)
+
+
+def cut_dissolve(host: QWidget, old_pix, rect):
+    if host is None or old_pix is None or rect is None or not _enabled() or not host.isVisible():
+        return None
+    return CutDissolve(host, old_pix, rect).start()
+
+
+# ── v7.2 · filas que se deslizan a su nuevo sitio ───────────────────────────────────────────────────
+class RowShift(SnapFx):
+    """Cada fila va de donde estaba a donde está ahora. `moves` = [(rect de antes, rect de ahora)]; `lead` es la que ha
+    movido el usuario (pasa por encima, con brillo); `gone` son filas quitadas (salen por la izquierda)."""
+    DURATION = 0.40
+
+    def __init__(self, host, old_pix, moves, lead: int = -1, gone=()):
+        super().__init__(host)
+        self._old = old_pix
+        self.moves = [(QRect(a), QRect(b)) for a, b in moves]
+        self.lead = lead
+        self.gone = [QRect(g) for g in gone]
+        img = self._under.toImage()
+        self.bg = img.pixelColor(max(0, img.width() - 2), max(0, img.height() - 2)) if not img.isNull() else QColor(0, 0, 0)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.drawPixmap(0, 0, self._under)
+        for _a, b in self.moves:
+            p.fillRect(b, self.bg)
+        x = out_quint(seg(self.t, 0.0, self.DURATION))
+        d_new, d_old = self._under.devicePixelRatio(), self._old.devicePixelRatio()
+        for g in self.gone:
+            y = out_cubic(seg(self.t, 0.0, self.DURATION * 0.7))
+            if y < 1:
+                p.setOpacity(1 - y)
+                p.drawPixmap(QRectF(g).translated(-90 * y, 0), self._old,
+                             QRectF(g.x() * d_old, g.y() * d_old, g.width() * d_old, g.height() * d_old))
+        p.setOpacity(1.0)
+        order = [i for i in range(len(self.moves)) if i != self.lead] + ([self.lead] if 0 <= self.lead < len(self.moves) else [])
+        for i in order:
+            a, b = self.moves[i]
+            dst = QRectF(b).translated(0, (a.y() - b.y()) * (1 - x))
+            if i == self.lead:
+                h = math.sin(math.pi * seg(self.t, 0.0, self.DURATION))
+                p.fillRect(dst.adjusted(0, 3, 0, 5), _col((0, 0, 0), 0.5 * h))
+            p.drawPixmap(dst, self._under, QRectF(b.x() * d_new, b.y() * d_new, b.width() * d_new, b.height() * d_new))
+            if i == self.lead:
+                p.fillRect(dst, _col(ACCENT, 0.16 * h))
+                p.setPen(QPen(_col(ACCENT_HI, 0.95 * h), 1.6))
+                p.setBrush(Qt.NoBrush)
+                p.drawRoundedRect(dst.adjusted(1, 1, -1, -1), 6, 6)
+        p.end()
+
+
+def row_shift(host: QWidget, old_pix, moves, lead: int = -1, gone=()):
+    if host is None or old_pix is None or not _enabled() or not host.isVisible() or not (moves or gone):
+        return None
+    return RowShift(host, old_pix, moves, lead, gone).start()
 
 
 # ── 9 · licencia activada: ✓ + confeti ──────────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v7.1.1-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v7.2.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -154,6 +154,16 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 
 ## ✨ Características Principales
 
+- 💿 **Onda viva y vinilo con tu carátula (v7.2):**
+  La onda late con cada golpe de bombo, el zoom es fluido (botones, Ctrl/⌘ + rueda o pellizco) y al pasar el ratón ves el minuto exacto y la parte del tema. En el reproductor, un vinilo con la carátula gira mientras suena.
+- ⇄ **Comparar previa y original (v7.2):**
+  Con un botón (o la tecla C) saltas de la previa al original en el mismo momento del tema, sin parar la música.
+- ⏱ **Duración real de la previa (v7.2):**
+  Una barra enseña lo que dura de verdad tu previa con los cortes que tienes; si te pasas, «Ajustar» los acorta sin cambiarlos de sitio. Pensado para temas muy largos.
+- 💾 **Tu trabajo se guarda solo (v7.2):**
+  Cortes, efectos, firma y ajustes se guardan mientras trabajas: «Seguir con…» lo devuelve todo sin analizar otra vez, incluso si la app se cerró de golpe o cambias el tema de la app.
+- 📈 **Progreso en el icono y Recientes con carátula (v7.2):**
+  El Dock de Mac y la barra de tareas de Windows enseñan el porcentaje, y cada fila de Recientes lleva su portada.
 - ✨ **Animaciones por toda la app (v7.1):**
   Haz de luz al arrastrar un tema, cortes que se dibujan en la onda, onda que se estira al cambiar la duración, destello al soltar un efecto, cabezal con estela, barra de generar con onda, avisos con rebote, menús que se despliegan suaves, confeti al activar la licencia y Recientes en cascada. Todo a 120 fps y se apaga con «Ahorro de recursos».
 - 🖤 **Nuevo aspecto «Carbón Neón» (v7.0):**
@@ -165,7 +175,7 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 - ⚡ **Rápida y fluida (v6.8):**
   La app abre el doble de rápido (el motor de análisis se prepara en segundo plano con la ventana ya abierta; desde la v6.8.1 también se «calienta», así que el primer tema se analiza ~3 s antes) y la ventana nunca se queda esperando: las tareas lentas (análisis, carátula, efectos, descargas, consultas de licencia) van siempre aparte.
 - 🧭 **Asistente de 3 pasos (v5.0):**
-  **① Tu tema → ② Tu previa → ③ Exportar**, con una cinta de pasos siempre visible. Tras analizar el tema, la pantalla **«¿Para qué es esta previa?»** (Redes sociales, Radio, Sellos y A&R, DJ y club, Envío seguro, Lo monto yo) deja listos duración, formatos, vídeo y arranque/frenazo de vinilo con un clic. El paso ② tiene duración en tarjetas, interruptores de vinilo y «Retocar con más detalle»; el paso ③, tarjetas de formato (MP3, WAV·FLAC, Vídeo para redes, Modo promo), nombre y carpeta, firma y GENERAR.
+  **① Tu tema → ② Tu previa → ③ Exportar**, con una cinta de pasos siempre visible. Tras analizar el tema vas directo a tu previa. El paso ② tiene duración en tarjetas, interruptores de vinilo y «Retocar con más detalle»; el paso ③, tarjetas de formato (MP3, WAV·FLAC, Vídeo para redes, Modo promo), nombre y carpeta, firma y GENERAR.
 - 🖥 **Modo Estudio, deshacer y atajos (v5.0):**
   Para expertos (**Ctrl/⌘ + E** o «⚙ → Abrir siempre en modo Estudio»): una sola vista con la onda, los carriles de cortes y efectos y un menú lateral de herramientas. **Deshacer/rehacer** de cortes y efectos (Ctrl/⌘ + Z / Mayús + Z / Y), atajos (Ctrl/⌘ + O, G, 2, 3, E; F1 = ayuda), arrastrar y soltar audio o imagen en toda la ventana, avisos con diseño y más animaciones.
 - 🎨 **Temas y transiciones fluidas (v5.3):**
@@ -175,7 +185,7 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 - 🎚 **Arranque y final de la previa a tu elección (Plus):**
   Una tarjeta siempre visible: empezar y acabar con el efecto de vinilo (en los segundos que elijas) o a los BPM originales.
 - 🎛 **Efectos en la onda (Basic y Plus):**
-  Arrastras **Flanger** o **Filter Sweep ↗/↘** desde las tarjetas bajo la forma de onda hasta donde quieras que suenen; el bloque se mueve y se estira como un corte (inicio, duración e intensidad a tu gusto) y con **▶ Oír** escuchas solo ese efecto (2 s antes y después) sin generar la previa. Ya no hay efectos automáticos.
+  Arrastras **Flanger** o **Filter Sweep ↗/↘** desde las tarjetas bajo la forma de onda hasta donde quieras que suenen; el bloque se mueve y se estira como un corte (inicio, duración e intensidad a tu gusto) y se oye al darle al play, sin generar la previa. Ya no hay efectos automáticos.
 - ✂️ **Cortes con nombre, orden y punto de inicio:**
   Cada corte tiene su nombre fijo («Corte 1», «Corte 2»…); con ▲ ▼ eliges en qué orden suenan y con «⏮ Al inicio / ⏺ A mitad del tema» (o arrastrando el primer corte) decides dónde empieza la previa. Disponible en Basic y Plus.
 - 🖋 **Firmar temas enteros (Plus):**
@@ -276,6 +286,9 @@ Cada clave se puede usar en **un solo equipo a la vez**. Si ya está activa en u
 | Ajuste de Rendimiento (Automático / Ahorro / Máximo) | ✅ | ✅ |
 | Recorrido de bienvenida interactivo (primera vez, omitible) | ✅ | ✅ (con las funciones de Plus) |
 | Apertura animada y animaciones a 120 fps (cortes que se dibujan, estela del cabezal, confeti…) | ✅ | ✅ |
+| Onda viva (latido, zoom fluido, minuto exacto), vinilo con carátula y «⇄ Comparar» | ✅ | ✅ |
+| Duración real de la previa y botón «Ajustar» | ✅ | ✅ |
+| Autoguardado, «Seguir con…» y progreso en el icono de la app | ✅ | ✅ |
 | Cortes con nombre («Corte 1…»), orden con ▲ ▼ y punto de inicio (inicio / mitad / arrastrando) | ✅ | ✅ |
 | Arranque y FINAL de la previa a elegir: vinilo (de 0 al tempo / frenazo hasta parar) en N s o BPM originales | ❌ | ✅ |
 | 🖋 Firmar temas enteros (carátula + etiquetas, FLAC/WAV a máxima calidad, sin tocar el audio) | ❌ | ✅ |
@@ -341,7 +354,12 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v7.1.1] — 2026-12-21 (Esquinas redondeadas en todos los botones)
+#### 🟢 [v7.2.0] — 2026-12-21 (15 novedades: onda viva, comparar y autoguardado)
+- Vinilo con la carátula, onda que late con el bombo, zoom fluido, minuto exacto al pasar el ratón, cortes y botones animados.
+- «⇄ Comparar» previa y original en el mismo momento, duración real con «Ajustar», autoguardado con «Seguir con…», Recientes con carátula y progreso en el icono de la app.
+- Los temas largos respetan la duración elegida y las etiquetas de los cortes ya no se pisan.
+
+#### [v7.1.1] — 2026-12-21 (Esquinas redondeadas en todos los botones)
 - Pasos, «+ Corte», formatos de vídeo, tirador de intensidad y barra de progreso ya no salen con esquinas cuadradas.
 - El reloj del reproductor ya no corta la duración en Mac.
 

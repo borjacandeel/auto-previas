@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import QRectF, QSize, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QIcon, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QListWidget, QListWidgetItem,
     QPushButton, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -22,6 +23,7 @@ try:
 except Exception:                                   # pragma: no cover - entorno sin QtMultimedia
     HAS_MM = False
 
+THUMB = 44               # lado de la carátula en las listas
 _COLS = ["Fecha", "Pista", "Duración", "BPM", "Formatos", "Modo"]
 _PLAY_ORDER = (".mp3", ".wav", ".flac", ".aiff", ".aif")
 
@@ -92,12 +94,15 @@ class HistoryDialog(QDialog):
         self._table.setSelectionMode(QAbstractItemView.SingleSelection)
         self._table.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self._table.verticalHeader().setVisible(False)
-        self._table.horizontalHeader().setStretchLastSection(True)
-        self._table.setColumnWidth(0, 150)
-        self._table.setColumnWidth(1, 270)
-        self._table.setColumnWidth(2, 80)
-        self._table.setColumnWidth(3, 60)
-        self._table.setColumnWidth(4, 110)
+        self._table.setShowGrid(False)
+        hh = self._table.horizontalHeader()
+        hh.setStretchLastSection(False)
+        for c, w in enumerate((132, 0, 78, 56, 118, 86)):           # la columna «Pista» se queda con lo que sobra
+            hh.setSectionResizeMode(c, QHeaderView.Stretch if c == 1 else QHeaderView.Fixed)
+            if w:
+                self._table.setColumnWidth(c, w)
+        self._table.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._table.setIconSize(QSize(THUMB, THUMB))                  # v7.2: cada previa con su carátula
         self._table.itemSelectionChanged.connect(self._update_buttons)
         self._table.itemDoubleClicked.connect(lambda _i: self._reopen())
         l1.addWidget(self._table)
@@ -134,6 +139,8 @@ class HistoryDialog(QDialog):
         l2 = QVBoxLayout(tab2)
         l2.setContentsMargins(12, 12, 12, 12)
         self._list = QListWidget()
+        self._list.setIconSize(QSize(THUMB, THUMB))
+        self._list.setSpacing(2)
         self._list.itemDoubleClicked.connect(self._open_track)
         l2.addWidget(self._list)
         self._lbl_tracks_empty = QLabel("")
@@ -206,7 +213,7 @@ class HistoryDialog(QDialog):
         for e in self._entries:
             r = self._table.rowCount()
             self._table.insertRow(r)
-            ts = (e.get("ts") or "").replace("T", "  ")[:16]
+            ts = (e.get("ts") or "")[:16].replace("T", "  ")               # (antes se comía el último minuto: «10:0»)
             missing = not e.get("exists", True)
             files = e.get("existing_files") if e.get("existing_files") is not None else e.get("files", [])
             title = e.get("title", "—") + (tr("  (archivo no encontrado)") if missing else "")
@@ -221,17 +228,83 @@ class HistoryDialog(QDialog):
                     it.setForeground(Qt.gray)
                 self._table.setItem(r, c, it)
             self._table.item(r, 0).setData(Qt.UserRole + 1, files)
+            self._table.item(r, 1).setIcon(self._thumb_icon(None))
+            self._table.setRowHeight(r, THUMB + 12)
+        self._load_thumbs()
 
     def _fill_tracks(self, tracks: list):
         self._list.clear()
         for t in tracks:
-            it = QListWidgetItem(f"🎵 {Path(t).name}")
+            it = QListWidgetItem(Path(t).name)
+            it.setIcon(self._thumb_icon(None))
             it.setData(Qt.UserRole, t)
             it.setToolTip(t)
             self._list.addItem(it)
         self._lbl_tracks_empty.setText("" if tracks else tr("No hay archivos recientes"))
         self._lbl_tracks_empty.setVisible(not tracks)
         self._btn_clear_tracks.setEnabled(bool(tracks))
+        self._load_thumbs()
+
+    # ── Carátulas (v7.2) ──────────────────────────────────────────────────────
+    def _thumb_icon(self, img) -> QIcon:
+        """Miniatura con las esquinas redondeadas; sin carátula, un disco de vinilo."""
+        dpr = max(1.0, self.devicePixelRatioF())
+        key = "disc" if img is None else img.cacheKey()
+        cache = self.__dict__.setdefault("_icons_cache", {})
+        if key in cache:
+            return cache[key]
+        px = int(round(THUMB * dpr))
+        pm = QPixmap(px, px)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+        if img is None:
+            from src.ui.vinyl import paint_disc
+            paint_disc(p, QRectF(dpr, dpr, px - 2 * dpr, px - 2 * dpr), None)
+        else:
+            path = QPainterPath()
+            path.addRoundedRect(QRectF(0, 0, px, px), 9 * dpr, 9 * dpr)
+            p.setClipPath(path)
+            p.drawImage(QRectF(0, 0, px, px), img)
+        p.end()
+        pm.setDevicePixelRatio(dpr)
+        ic = QIcon()
+        ic.addPixmap(pm, QIcon.Normal)
+        ic.addPixmap(pm, QIcon.Selected)                # (sin el tinte azulado de la fila elegida)
+        cache[key] = ic
+        return ic
+
+    def _load_thumbs(self):
+        """Pide las carátulas de las dos listas a un hilo aparte; van apareciendo según se leen."""
+        from src.ui import threads
+        from src.ui.cover_thumbs import ThumbWorker
+        if getattr(self, "_thumbs", None) is not None:
+            threads.retire(self._thumbs)
+            self._thumbs = None
+        jobs = []
+        if self._plus:
+            for e in self._entries:
+                files = [f for f in (e.get("existing_files") or []) if not f.lower().endswith((".mp4", ".mov"))]
+                jobs.append((("e", e.get("id", "")), files + ([e["source"]] if e.get("source") else [])))
+        jobs += [(("t", self._list.item(i).data(Qt.UserRole)), [self._list.item(i).data(Qt.UserRole)])
+                 for i in range(self._list.count())]
+        if not jobs:
+            return
+        self._thumbs = ThumbWorker(jobs, self)
+        self._thumbs.ready.connect(self._on_thumb)
+        self._thumbs.start(QThread.LowPriority)
+
+    def _on_thumb(self, key, img):
+        kind, value = key
+        if kind == "e":
+            for r in range(self._table.rowCount()):
+                if self._table.item(r, 0).data(Qt.UserRole) == value:
+                    self._table.item(r, 1).setIcon(self._thumb_icon(img))
+        else:
+            for i in range(self._list.count()):
+                if self._list.item(i).data(Qt.UserRole) == value:
+                    self._list.item(i).setIcon(self._thumb_icon(img))
 
     # ── Selección y botones ───────────────────────────────────────────────────
     def _current_entry(self) -> dict | None:
@@ -324,4 +397,8 @@ class HistoryDialog(QDialog):
 
     def done(self, result):
         self._stop()
+        if getattr(self, "_thumbs", None) is not None:
+            from src.ui import threads
+            threads.retire(self._thumbs)
+            self._thumbs = None
         super().done(result)

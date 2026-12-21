@@ -6,7 +6,7 @@ from pathlib import Path
 from src.themes import alpha
 
 ROOT = Path(__file__).resolve().parents[1]
-_BAD = re.compile(r"\{[A-Z_0-9]+\}[0-9a-fA-F]{2}(?=[;\"' )])")
+_BAD = re.compile(r"\{[A-Za-z_0-9]+\}[0-9a-fA-F]{2}(?=[;\"' )])")
 
 
 def test_alpha_da_rgba():

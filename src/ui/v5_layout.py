@@ -65,6 +65,9 @@ def assemble(R, edition_plus: bool):
     for w, was_hidden in taken:
         if w in keep:
             w.setHidden(was_hidden)
+    # v7.2: el editor de cortes nace oculto (de antes de la v5) y aquí se volvía a esconder: «Retocar con más detalle» se
+    # abría SIN la tabla. Ahora solo lo esconde su cajón (`_detail_body`)
+    R._tabs.setHidden(False)
     R._branding_card.setHidden(True)            # la firma se edita desde la tarjeta «Firma y carátula» (ventana propia)
 
 
@@ -194,11 +197,28 @@ def _step2(R, plus: bool):
         R._preset_buttons.append((t, sec))
         setattr(R, {15: "_btn_p15", 30: "_btn_p30", 60: "_btn_p60", 120: "_btn_p120"}[sec], t)
     dv.addLayout(grid)
-    R._lbl_simple_desc.setParent(dur)
-    R._lbl_simple_desc.setStyleSheet(f"color: {T.TEXT_DIM}; font-size: 10.5px; {T._T}")
-    R._lbl_simple_desc.setWordWrap(True)
-    R._lbl_simple_desc.show()
-    dv.addWidget(R._lbl_simple_desc)
+    R._preset_group = grp
+    # v7.2: lo que dura DE VERDAD la previa (con los cortes tal y como están) frente a lo elegido, y ajuste en un clic
+    R._dur_bar = T.DurationBar()
+    dv.addWidget(R._dur_bar)
+    drow = QHBoxLayout()
+    drow.setSpacing(8)
+    R._lbl_dur_real = QLabel("")
+    R._lbl_dur_real.setWordWrap(True)
+    R._lbl_dur_real.setMinimumHeight(28)
+    drow.addWidget(R._lbl_dur_real, 1)
+    R._btn_fit_dur = QPushButton("")
+    R._btn_fit_dur.setFixedHeight(28)
+    R._btn_fit_dur.setCursor(Qt.PointingHandCursor)
+    R._btn_fit_dur.setStyleSheet(
+        f"QPushButton {{ background: {T.ACCENT}; color: #ffffff; border: none; border-radius: 14px; font-size: 11.5px;"
+        " font-weight: 800; padding: 0 14px; } QPushButton:hover { background: #ff3e55; }")
+    R._btn_fit_dur.setToolTip("Acorta o alarga tus cortes hasta esa duración sin cambiarlos de sitio ni de orden")
+    R._btn_fit_dur.clicked.connect(lambda _=False: R.fit_cuts())
+    R._btn_fit_dur.setVisible(False)
+    drow.addWidget(R._btn_fit_dur, 0)
+    dv.addLayout(drow)
+    dv.addStretch(1)
     row.addWidget(dur, 3)
 
     se = T.card(16)

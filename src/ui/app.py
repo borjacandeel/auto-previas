@@ -19,6 +19,7 @@ Cambios vs v1:
 """
 
 from src.themes import alpha as _alpha
+import json
 import math
 import time
 import random
@@ -625,6 +626,7 @@ class GlowFrame(QFrame):
 
 class DropZone(QWidget):
     file_dropped = Signal(str)
+    resume_requested = Signal()              # v7.2: «Seguir con…» con el trabajo autoguardado
 
     def __init__(self):
         super().__init__()
@@ -801,7 +803,13 @@ class DropZone(QWidget):
 
     def _continue_last(self):
         last = self.last_track()
-        if last:
+        if not last:
+            return
+        from src import autosave
+        data = autosave.load()                               # v7.2: con el trabajo a medias, si es de ese mismo tema
+        if data is not None and Path(data["source"]).resolve() == Path(last).resolve():
+            self.resume_requested.emit()
+        else:
             self.file_dropped.emit(last)
 
     def showEvent(self, event):
@@ -1334,6 +1342,8 @@ class BrandingCard(QFrame):
         cpath = cfg.get("custom_cover_path", "") or cfg.get("cover_path", "")
         if cpath and Path(cpath).exists():
             self._drop_area.set_cover(cpath)
+        elif Path(str(self.get_cover_path() or "")).name.startswith("session_embedded_cover"):
+            self._drop_area.set_cover("")               # era la del tema anterior
 
     def _on_cover_changed(self, path: str):
         if path:
@@ -1487,6 +1497,8 @@ class ResultPanel(QWidget):
         self._plan             = None
         self._out_path         = ""
         self._source_path      = ""
+        self._track_cover      = ""            # carátula que lleva el tema dentro (la del vinilo)
+        self._ab_segs, self._ab_dur = [], 0.0  # cortes con los que se hizo la previa (para «⇄ Comparar»)
         self._bpm              = 0.0
         self._last_seed        = 0
         self._generated_paths  = []
@@ -1561,6 +1573,7 @@ class ResultPanel(QWidget):
 
         if HAS_WAVEFORM:
             self._waveform = WaveformWidget()
+            self._waveform.seconds_fn = self._seconds_of        # «la previa quedaría en…» mientras se arrastra
             self._waveform.setMinimumHeight(135)
             self._waveform.setMaximumHeight(340)         # v5: el paso ② cabe mejor en pantalla (antes crecía con la ventana)
             self._waveform.seek_requested.connect(self._on_waveform_seek)
@@ -1604,6 +1617,9 @@ class ResultPanel(QWidget):
             if HAS_WAVEFORM:
                 self._player.position_changed.connect(self._waveform.set_playhead)
                 self._player.track_switched.connect(self._on_track_switched)
+                self._player.playing_changed.connect(self._waveform.set_playing)      # v7.2: cabezal fluido…
+                self._waveform.set_pulse_source(self._player.pulse_at)                # …y onda que late con el bombo
+            self._player.compare_requested.connect(self.compare_ab)                   # v7.2: ⇄ previa / original
             self._player.position_changed.connect(self._on_audition_tick)
             pl.addWidget(self._player)
             root.addWidget(player_frame)
@@ -2336,7 +2352,7 @@ class ResultPanel(QWidget):
         self._btn_regen = QPushButton("⟳  Regenerar con seed")
         self._btn_regen.setFixedHeight(26)
         self._btn_regen.setStyleSheet(
-            _btn(BG3, ACCENT, BG4, radius=7, fs=11, border=ACCENT + "44")
+            _btn(BG3, ACCENT, BG4, radius=7, fs=11, border=_alpha(ACCENT, 0x44))
         )
         self._btn_regen.setCursor(Qt.PointingHandCursor)
         self._btn_regen.clicked.connect(self._on_regen)
@@ -2519,7 +2535,7 @@ class ResultPanel(QWidget):
         # Resetear apariencia del botón al estado normal
         i18n.set_text(self._btn_regen, "⟳  Regenerar con esta seed")
         self._btn_regen.setStyleSheet(
-            _btn(BG3, ACCENT, BG4, radius=10, fs=12, border=ACCENT + "44")
+            _btn(BG3, ACCENT, BG4, radius=10, fs=12, border=_alpha(ACCENT, 0x44))
         )
 
     def _on_waveform_seek(self, t: float):
@@ -2562,7 +2578,7 @@ class ResultPanel(QWidget):
 
         # Actualizar el analysis y reconstruir el plan de previa con los nuevos cortes
         self._analysis = dataclasses.replace(self._analysis, sections=new_sections)
-        self._plan = build_preview_plan(self._analysis)
+        self._plan = self.plan_for_preset()
 
         # Actualizar tablas de UI
         self._fill_structure(self._analysis)
@@ -2593,6 +2609,8 @@ class ResultPanel(QWidget):
         self.set_studio(bool(load_cfg().get("always_studio")))
         self.go_step(2, animate=False)
         self._session_cover = cfg.get("cover_path", "") if isinstance(cfg, dict) else ""
+        self._track_cover = cfg.get("session_cover_path", "") if isinstance(cfg, dict) else ""     # la que lleva el tema dentro
+        self._ab_segs, self._ab_dur = [], 0.0
         if hasattr(self, "_edit_vtitle"):
             self._edit_vtitle.clear()        # el título del vídeo es por pista
         self._bpm         = bpm
@@ -2658,6 +2676,10 @@ class ResultPanel(QWidget):
         self._edit_name.setText(default_name)
         self._last_default_name = default_name
 
+        self._active_preset_sec = 120
+        self._plan_edited = False
+        plan = self.plan_for_preset(analysis, 120)          # con la variación de BPM y el vinilo elegidos: 2 min de verdad
+        self._plan = plan
         self._fill_structure(analysis)
         self._fill_plan(plan)
         self._animate_stat_cards()
@@ -2927,15 +2949,41 @@ class ResultPanel(QWidget):
             self._chk_advanced.setChecked(True)
         self.status_message.emit("Destino aplicado: puedes cambiar lo que quieras en los pasos ② y ③")
 
+    def plan_for_preset(self, analysis=None, seconds: int | None = None):
+        """Plan de cortes para la duración elegida (la única forma de recalcularlos: así nunca sale una previa de otra
+        duración que la que está marcada)."""
+        seconds = int(seconds or getattr(self, "_active_preset_sec", 120))
+        from src.engine.duration import build_plan
+        cfg = load_cfg()
+        cfg["preview_min_sec"] = float(max(5, seconds - 2))
+        cfg["preview_max_sec"] = float(seconds)
+        cfg.update(self._tempo_cfg())
+        an = analysis or self._analysis
+        return build_plan(an, float(seconds), cfg, bpm=getattr(an, "bpm", 0) or self._bpm, seed=self._spin_seed.value())
+
+    def _tempo_cfg(self) -> dict:
+        """Los ajustes que cambian lo que dura la previa (los mismos que recibe el motor al generar)."""
+        plus = get_edition() == "plus"
+        return {"start_mode": self._start_mode if plus else "vinyl", "end_mode": self._end_mode if plus else "vinyl",
+                "start_spin_sec": float(self._spin_start.value()) if plus else 1.0,
+                "end_spin_sec": float(self._spin_end.value()) if plus else 1.0,
+                "tempo_min_pct": 0.0, "tempo_max_pct": self.get_bpm_var_pct() if plus else 3.0,
+                "tempo_mode": self._tempo_mode, "tempo_events": self._tempo_events,
+                "speed_mode": getattr(self, "_speed_mode", "vinyl")}
+
+    def _seconds_of(self, spans) -> float:
+        """Lo que durará la previa hecha con esos trozos [(inicio, fin)…], en este orden."""
+        from src.engine.duration import joins, output_seconds
+        spans = list(spans)
+        return output_seconds(sum(b - a for a, b in spans), self._tempo_cfg(), self._bpm or 128.0,
+                              self._spin_seed.value(), joins(spans))
+
     def _apply_duration_preset(self, seconds: int):
         self._active_preset_sec = seconds
         self._update_preset_styles(seconds)
         if not self._analysis:
             return
-        cfg = load_cfg()
-        cfg["preview_min_sec"] = float(max(5, seconds - 2))
-        cfg["preview_max_sec"] = float(seconds)
-        new_plan = build_preview_plan(self._analysis, target_duration_sec=float(seconds), cfg=cfg)
+        new_plan = self.plan_for_preset(seconds=seconds)
         old_pix, old_est = None, None
         if HAS_WAVEFORM and _anim.enabled() and getattr(self, "_plan", None) is not None:
             old_pix = self._waveform.grab_canvas()                  # v7.1: la onda se estira hacia la nueva duración
@@ -3073,9 +3121,11 @@ class ResultPanel(QWidget):
         try:
             self._update_promo_hint()
             if HAS_WAVEFORM and self._plan is not None and self._source_path:
-                self._waveform.update_plan_highlights(self._plan.segments)
-                self._waveform._update_badges()
+                self._waveform.refresh_language()
                 self._update_voice_drop_marker()
+            self._apply_adv_visibility()
+            self._update_summary()                 # títulos y resúmenes con datos («Tu previa de 2:00…»)
+            self._refresh_duration()
         except Exception:
             pass
         i18n.translate_tree(self)
@@ -3425,6 +3475,9 @@ class ResultPanel(QWidget):
         if self._source_path:
             self._s2_sub.setText(tr("AutoPrevias ya ha elegido los mejores momentos de «{n}». Escúchala y, si quieres, cámbiala.",
                                     n=Path(self._source_path).stem))
+        if self._player is not None and self._source_path:          # v7.2: la carátula, en el vinilo del reproductor
+            own = self.get_branding_cover_path() if hasattr(self, "_branding_card") else ""
+            self._player.set_cover(self._track_cover or own or None)
         if hasattr(self, "_lbl_sign_name") and hasattr(self, "_branding_card"):
             md = self._branding_card.get_metadata()
             self._lbl_sign_name.setText(md.get("artist") or md.get("label") or "Radical Records")
@@ -3683,6 +3736,10 @@ class ResultPanel(QWidget):
                 self._load_tempo_events(events)
         except Exception:
             pass
+        # v7.2: también los cortes tal y como estaban (antes se volvían a elegir solos y se perdían los tuyos)
+        cuts = [(float(c[0]), float(c[1]), int(c[2])) for c in (settings.get("cuts") or []) if len(c) >= 3 and c[1] > c[0]]
+        if cuts and self._analysis and get_edition() != "demo" and cuts[-1][1] <= self._analysis.duration + 1.0:
+            self._apply_cut_rows(cuts)
         self._spin_seed.setValue(int(seed))
 
     def _on_preset_apply(self, name: str):
@@ -3717,6 +3774,7 @@ class ResultPanel(QWidget):
 
     def update_after_regen(self, plan):
         self._plan = plan
+        self._plan_edited = False
         self._fill_plan(plan)
         est = plan.estimated_duration_after_stretch
         ok  = 10 <= est <= 180
@@ -3760,10 +3818,18 @@ class ResultPanel(QWidget):
                              next((p for p in generated if p.lower().endswith(".wav")), generated[0]))
             if HAS_WAVEFORM and self._plan:
                 self._waveform.load_preview(prev_file, self._plan.segments)
+            self._ab_segs = [(float(g.source_start), float(g.source_end)) for g in self._plan.segments] if self._plan else []
+            self._ab_dur = 0.0
+            try:
+                import soundfile as _sf_ab
+                self._ab_dur = float(_sf_ab.info(prev_file).duration)
+            except Exception:
+                self._ab_dur = float(getattr(self._plan, "estimated_duration_after_stretch", 0.0) or 0.0)
             if self._player:
                 self._player.set_preview_track(prev_file, autoplay=True)
             self.play_requested.emit(prev_file)
-            self._show_generated_preview(Path(prev_file).name, has_vid)
+            shown = prev_file if prev_file in display_files else display_files[0]      # en Basic suena un WAV temporal
+            self._show_generated_preview(Path(shown).name, has_vid)
 
     def _show_generated_preview(self, name: str, has_video: bool):
         """Al terminar de exportar se lleva al usuario a la onda y al reproductor (paso ②) con la previa ya cargada,
@@ -4061,9 +4127,9 @@ class ResultPanel(QWidget):
             seg = PreviewSegment(section=new_sec, trimmed_start=0.0, trimmed_end=dur, cut_id=cid)
             new_segs.append(seg)
 
-        from src.analysis.segments import AVG_STRETCH_FACTOR, PreviewPlan
+        from src.analysis.segments import PreviewPlan
         raw_dur = sum(s.duration for s in new_segs)
-        est_stretch = raw_dur / AVG_STRETCH_FACTOR
+        est_stretch = self._seconds_of((float(s.source_start), float(s.source_end)) for s in new_segs)
         self._plan = PreviewPlan(
             segments=new_segs,
             estimated_duration_before_stretch=raw_dur,
@@ -4080,7 +4146,88 @@ class ResultPanel(QWidget):
         if HAS_WAVEFORM and self._source_path:
             self._waveform.update_plan_highlights(new_segs)
 
+        self._plan_edited = True
+        self._refresh_duration()
         self._update_tempo_plot()
+
+    # ── duración real (v7.2) ──────────────────────────────────────────────
+    def _refresh_duration(self):
+        """Lo que dura de verdad la previa frente a lo elegido: título, barrita y «Ajustar a 2 min». Si los cortes ya no dan
+        esa duración, «2 min» deja de aparecer marcado (antes seguía marcado aunque la previa durara 6)."""
+        if not self._plan:
+            return
+        est = self._seconds_of((float(g.source_start), float(g.source_end)) for g in self._plan.segments)
+        self._plan.estimated_duration_after_stretch = est
+        goal = float(getattr(self, "_active_preset_sec", 120))
+        self._card_pv.set_value(fmt_time_short(est))
+        over = est > goal + 3.0
+        under = bool(getattr(self, "_plan_edited", False)) and est < goal * 0.75
+        off = over or under
+        if getattr(self, "_dur_bar", None) is None:
+            return
+        self._dur_bar.set_values(est, goal)
+        name = {15: "15 s", 30: "30 s", 60: "1 min", 120: "2 min"}.get(int(goal), fmt_time_short(goal))
+        if over:
+            i18n.set_text(self._lbl_dur_real, "Ahora dura {t}: se pasa {d} de los {p}", t=fmt_time_short(est),
+                          d=fmt_time_short(est - goal), p=name)
+        elif under:
+            i18n.set_text(self._lbl_dur_real, "Ahora dura {t}: puedes añadir {d} más", t=fmt_time_short(est),
+                          d=fmt_time_short(goal - est))
+        else:
+            i18n.set_text(self._lbl_dur_real, "Tu previa dura {t}", t=fmt_time_short(est))
+        self._lbl_dur_real.setStyleSheet(f"color: {WARN if over else TEXT_MID}; font-size: 11.5px; font-weight: 700;"
+                                         " background: transparent; border: none;")
+        i18n.set_text(self._btn_fit_dur, "Ajustar a {p}", p=name)
+        self._btn_fit_dur.setVisible(off)
+        grp = getattr(self, "_preset_group", None)
+        if grp is not None:
+            grp.setExclusive(False)
+            for b, sec in self._preset_buttons:
+                b.setChecked(sec == goal and not off)
+            grp.setExclusive(True)
+
+    def fit_cuts(self, seconds: int | None = None) -> bool:
+        """Encoge (o alarga) TUS cortes hasta la duración elegida: cada uno conserva su principio, su sitio en el orden y
+        su proporción, y sigue acabando en compás."""
+        rows = self._cut_rows()
+        if not rows or not self._analysis:
+            return False
+        from src.engine.duration import raw_for
+        goal = raw_for(float(seconds or getattr(self, "_active_preset_sec", 120)), self._tempo_cfg(), self._bpm or 128.0,
+                       self._spin_seed.value(), len(rows) - 1)             # segundos de tema que dan esa previa
+        total = float(self._analysis.duration)
+        lens = [max(0.5, b - a) for a, b, _c in rows]
+        k = goal / sum(lens)
+        bar = 4.0 * 60.0 / max(60.0, float(self._bpm or 128.0))
+        starts = sorted(a for a, _b, _c in rows)
+
+        def _room(a):                                       # hasta dónde puede llegar sin pisar el corte siguiente
+            nxt = next((x for x in starts if x > a + 0.05), total)
+            return max(0.5, min(nxt, total) - a)
+        want = [min(ln * k, ln if k < 1 else _room(a)) for ln, (a, _b, _c) in zip(lens, rows)]
+        out = [max(1, int(w / bar + 1e-6)) * bar if w >= 2 * bar else w for w in want]
+        for _ in range(64):                                 # los compases que sobran, a los cortes que más han perdido
+            left = goal - sum(out)
+            cand = [i for i in range(len(out)) if out[i] + bar <= min(want[i] + bar, _room(rows[i][0])) + 1e-6]
+            if left < bar or not cand:
+                break
+            i = max(cand, key=lambda q: want[q] - out[q])
+            out[i] += bar
+        self._apply_cut_rows([(a, round(min(total, a + ln), 1), c) for (a, _b, c), ln in zip(rows, out)])
+        self._plan_edited = False
+        self._refresh_duration()
+        return True
+
+    # ── ⇄ comparar la previa con el original (v7.2) ───────────────────────
+    def compare_ab(self):
+        """Salta entre la previa y el original en el mismo momento del tema, sin parar la música."""
+        from src.ui.compare import map_time
+        pl = self._player
+        segs = getattr(self, "_ab_segs", None)
+        if not pl or not segs or not pl._preview_path:
+            return
+        to_prev = not pl.is_playing_preview()
+        pl.jump_to(to_prev, map_time(segs, float(getattr(self, "_ab_dur", 0.0)), pl.get_position_seconds(), to_prev))
 
     def _quick_cut_start(self, track_dur: float, length: float = 16.0) -> float:
         """Dónde nace un corte nuevo: donde está el cursor de reproducción; si está al principio, en el primer hueco libre."""
@@ -4124,10 +4271,11 @@ class ResultPanel(QWidget):
                 break
 
         from src.analysis.structure import Section
-        from src.analysis.segments import PreviewSegment, PreviewPlan, AVG_STRETCH_FACTOR
+        from src.analysis.segments import PreviewSegment, PreviewPlan
         new_sec = Section(type=sec_type, start_time=start, end_time=end)
         new_seg = PreviewSegment(section=new_sec, trimmed_start=0.0, trimmed_end=end - start)
 
+        old_pix = self._waveform.grab_canvas() if HAS_WAVEFORM and _anim.enabled() else None
         current_segs = list(self._plan.segments) if self._plan else []
         current_segs.append(new_seg)                 # al final de la previa; con ▲ ▼ se puede colocar donde se quiera
 
@@ -4135,16 +4283,22 @@ class ResultPanel(QWidget):
         self._plan = PreviewPlan(
             segments=current_segs,
             estimated_duration_before_stretch=raw_dur,
-            estimated_duration_after_stretch=raw_dur / AVG_STRETCH_FACTOR,
+            estimated_duration_after_stretch=raw_dur,
+            drop_starts=list(getattr(self._plan, "drop_starts", []) or []),
         )
+        self._plan_edited = True
         self._fill_plan(self._plan)
         if HAS_WAVEFORM:
             self._waveform.update_plan_highlights(current_segs)
+            if old_pix is not None:
+                self._waveform.play_cut_grow(old_pix, len(current_segs) - 1)      # v7.2: el corte nuevo crece solo
+        self._update_tempo_plot()
 
     def _on_reset_cuts_clicked(self):
         if not self._analysis:
             return
-        self._plan = build_preview_plan(self._analysis)
+        self._plan = self.plan_for_preset()
+        self._plan_edited = False
         self._fill_plan(self._plan)
         if HAS_WAVEFORM:
             self._waveform.update_plan_highlights(self._plan.segments)
@@ -4153,7 +4307,7 @@ class ResultPanel(QWidget):
         """Acorta la intro a los últimos 15 segundos antes de romper."""
         if not self._analysis:
             return
-        base_plan = build_preview_plan(self._analysis)
+        base_plan = self.plan_for_preset()
         new_segs = []
         for seg in base_plan.segments:
             if seg.section.type == SectionType.INTRO and seg.duration > 15.0:
@@ -4168,12 +4322,12 @@ class ResultPanel(QWidget):
             else:
                 new_segs.append(seg)
 
-        from src.analysis.segments import PreviewPlan, AVG_STRETCH_FACTOR
+        from src.analysis.segments import PreviewPlan
         raw_dur = sum(s.duration for s in new_segs)
         self._plan = PreviewPlan(
             segments=new_segs,
             estimated_duration_before_stretch=raw_dur,
-            estimated_duration_after_stretch=raw_dur / AVG_STRETCH_FACTOR,
+            estimated_duration_after_stretch=raw_dur,
         )
         self._fill_plan(self._plan)
         if HAS_WAVEFORM:
@@ -4183,17 +4337,17 @@ class ResultPanel(QWidget):
         """Previa directa a los Drops con máxima energía."""
         if not self._analysis:
             return
-        base_plan = build_preview_plan(self._analysis)
+        base_plan = self.plan_for_preset()
         drop_segs = [s for s in base_plan.segments if s.section.type == SectionType.DROP]
         if not drop_segs:
             drop_segs = base_plan.segments[-2:] if len(base_plan.segments) >= 2 else base_plan.segments
 
-        from src.analysis.segments import PreviewPlan, AVG_STRETCH_FACTOR
+        from src.analysis.segments import PreviewPlan
         raw_dur = sum(s.duration for s in drop_segs)
         self._plan = PreviewPlan(
             segments=drop_segs,
             estimated_duration_before_stretch=raw_dur,
-            estimated_duration_after_stretch=raw_dur / AVG_STRETCH_FACTOR,
+            estimated_duration_after_stretch=raw_dur,
         )
         self._fill_plan(self._plan)
         if HAS_WAVEFORM:
@@ -4352,6 +4506,7 @@ class ResultPanel(QWidget):
         _icons.iconize_tree(tbl)                              # v7: iconos propios en 📍 ▶ ✕ de cada fila
         if animate:
             self._animate_cuts_rows()
+        self._refresh_duration()
 
     # ── Orden de los cortes y punto de inicio (Basic y Plus) ─────────────────────
     def _cut_rows(self) -> list:
@@ -4372,7 +4527,7 @@ class ResultPanel(QWidget):
         if not self._analysis:
             return
         from src.analysis.structure import Section
-        from src.analysis.segments import PreviewSegment, PreviewPlan, AVG_STRETCH_FACTOR
+        from src.analysis.segments import PreviewSegment, PreviewPlan
         segs = []
         for (t_s, t_e, cid) in rows:
             sec_type = SectionType.UNKNOWN
@@ -4384,8 +4539,9 @@ class ResultPanel(QWidget):
                                        trimmed_start=0.0, trimmed_end=t_e - t_s, cut_id=cid))
         raw_dur = sum(x.duration for x in segs)
         self._plan = PreviewPlan(segments=segs, estimated_duration_before_stretch=raw_dur,
-                                 estimated_duration_after_stretch=raw_dur / AVG_STRETCH_FACTOR,
+                                 estimated_duration_after_stretch=raw_dur,
                                  drop_starts=list(getattr(self._plan, "drop_starts", []) or []))
+        self._plan_edited = True
         self._fill_plan(self._plan, animate=False)
         est = self._plan.estimated_duration_after_stretch
         self._card_pv.set_value(fmt_time_short(est))
@@ -4446,8 +4602,43 @@ class ResultPanel(QWidget):
         if len(rows) <= 1:
             self.status_message.emit(tr("⚠ La previa necesita al menos un corte"))
             return
+        pix, rect, tab = None, None, self._rows_photo()
+        if HAS_WAVEFORM and _anim.enabled():
+            rect = self._waveform.cut_rect(idx)
+            pix = self._waveform.grab_canvas() if rect is not None else None
         rows.pop(idx)
         self._apply_cut_rows(rows)
+        if pix is not None:
+            self._waveform.play_cut_dissolve(pix, rect)               # v7.2: el corte se deshace en la onda…
+        self._rows_animate(tab, [i for i in range(len(rows) + 1) if i != idx], gone=idx)      # …y las filas suben
+
+    # — las filas de la tabla se deslizan a su nuevo sitio (v7.2) —
+    def _rows_photo(self):
+        """(foto de la tabla de cortes, rectángulo de cada fila) antes de un cambio; None si no se ve o no hay animaciones."""
+        tbl = self._tbl_cuts
+        if not _anim.enabled() or not tbl.isVisible():
+            return None
+        return tbl.viewport().grab(), self._row_rects()
+
+    def _row_rects(self) -> list:
+        from PySide6.QtCore import QRect
+        tbl = self._tbl_cuts
+        w = tbl.viewport().width()
+        return [QRect(0, tbl.rowViewportPosition(r), w, tbl.rowHeight(r)) for r in range(tbl.rowCount())]
+
+    def _rows_animate(self, before, came_from: list, lead: int = -1, gone: int = -1):
+        """`came_from[i]` = fila en la que estaba lo que ahora hay en la fila i."""
+        if before is None:
+            return
+        try:
+            from src.ui import motion
+            pix, old = before
+            self._tbl_cuts.doItemsLayout()
+            now = self._row_rects()
+            moves = [(old[a], now[i]) for i, a in enumerate(came_from) if i < len(now) and a < len(old)]
+            motion.row_shift(self._tbl_cuts.viewport(), pix, moves, lead, [old[gone]] if 0 <= gone < len(old) else [])
+        except Exception:
+            pass
 
     def _move_cut(self, idx: int, delta: int):
         """▲ ▼: cambia el orden en que suenan los cortes (cada corte conserva su nombre «Corte N»)."""
@@ -4455,8 +4646,14 @@ class ResultPanel(QWidget):
         j = idx + delta
         if not (0 <= idx < len(rows) and 0 <= j < len(rows)):
             return
+        tab = self._rows_photo()
         rows[idx], rows[j] = rows[j], rows[idx]
         self._apply_cut_rows(rows)
+        came = list(range(len(rows)))
+        came[idx], came[j] = j, idx
+        self._rows_animate(tab, came, lead=j)
+        if HAS_WAVEFORM:
+            self._waveform.play_cuts_flash([idx, j])
 
     def set_beat_times(self, beat_times):
         """Pulsos de la canción (para ajustar el punto de inicio a un compás)."""
@@ -4751,6 +4948,7 @@ class ResultPanel(QWidget):
             sp.setFixedHeight(24)
             sp.setStyleSheet(_input_style())
             sp.setToolTip(spin_tip)
+            sp.valueChanged.connect(lambda _v: self._refresh_duration())
             r.addWidget(sp)
             b_o = QPushButton(orig_txt)
             b_o.setFixedHeight(24)
@@ -4803,6 +5001,7 @@ class ResultPanel(QWidget):
                 tg.setChecked(mode == "vinyl")
                 tg.blockSignals(False)
                 tg.update()
+        self._refresh_duration()
 
     def _set_tempo_mode(self, mode: str):
         self._tempo_mode = mode
@@ -5074,6 +5273,7 @@ class ResultPanel(QWidget):
         self._update_tempo_plot()
 
     def _update_tempo_plot(self):
+        self._refresh_duration()                   # la variación de BPM, la semilla y el vinilo cambian lo que dura
         if not HAS_PYQTGRAPH or self._tempo_plot is None:
             return
 
@@ -5284,9 +5484,9 @@ def _badge(label: str, color: str) -> QWidget:
     lbl = QLabel(f"  {label}  ")
     lbl.setAlignment(Qt.AlignCenter)
     lbl.setStyleSheet(f"""
-        background: {color}1a;
+        background: {_alpha(color, 0x1a)};
         color: {color};
-        border: 1px solid {color}55;
+        border: 1px solid {_alpha(color, 0x55)};
         border-radius: 5px;
         font-size: 10px;
         font-weight: 800;
@@ -5442,6 +5642,9 @@ class MainWindow(QMainWindow):
         self._analysis      = None
         self._plan          = None
         self._beat_grid     = None
+        self._track_dur     = 0.0
+        self._autosave_on   = False              # se enciende al abrir la app de verdad (`start_autosave`)
+        self._autosave_sig  = None
         self._worker        = None
         self._export_worker = None
         self._tour = None                # recorrido de bienvenida en curso
@@ -5792,6 +5995,7 @@ class MainWindow(QMainWindow):
         # Página 0 — Drop zone
         self._drop_zone = DropZone()
         self._drop_zone.file_dropped.connect(self._load_file)
+        self._drop_zone.resume_requested.connect(lambda: self.resume_autosave())
         self._drop_zone._btn_guide.clicked.connect(lambda _=False: self.start_tour())
         self._stack.addWidget(self._drop_zone)
 
@@ -6077,9 +6281,16 @@ class MainWindow(QMainWindow):
 
     def _load_file(self, path: str):
         self._analysis_token = None                     # un análisis anterior que aún estuviera «llegando al 100 %» ya no vale
+        self._autosave_tick()
         self._results                                   # v6.9.0: el panel de la previa se construye aquí si aún no existe
         from src.engine.audio_io import repair_wav_header_if_needed
         repair_wav_header_if_needed(path)
+
+        # v7.2: la carátula que llevaba dentro el tema ANTERIOR no vale para este (si el nuevo no trae ninguna, antes se
+        # quedaba la del otro y la previa salía con una carátula que no era la suya)
+        for k in ("session_cover_path", "cover_path"):
+            if Path(str(self._cfg.get(k) or "")).name.startswith("session_embedded_cover"):
+                self._cfg[k] = ""
 
         demo = bool(getattr(self, "_tour_demo", False))      # pista de ejemplo del recorrido: sin rastro en Recientes
         # Registrar en historial de recientes (Apartado 3: 3)
@@ -6148,6 +6359,7 @@ class MainWindow(QMainWindow):
         self._plan      = plan
         self._beat_grid = grid
         self._key_res   = key_res
+        self._track_dur = float(dur or 0.0)
 
         # v5: tras analizar se pregunta «¿Para qué es esta previa?» (salvo en el recorrido, al reabrir un proyecto, en modo
         # Estudio o si el usuario marcó «No volver a mostrar»); si no, directo a los resultados (índice 2)
@@ -6160,6 +6372,7 @@ class MainWindow(QMainWindow):
             pass
         self._results.populate(analysis, plan, bpm, dur,
                                self._current_file, self._cfg, key_res=key_res)
+        self._plan = self._results._plan
 
         drops = len(analysis.drops())
         self._fill_destination_page(self._current_file, bpm, dur, key_res, drops)
@@ -6175,7 +6388,12 @@ class MainWindow(QMainWindow):
             entry, self._pending_project = self._pending_project, None
             try:
                 self._results.restore_project(entry.get("settings") or {}, int(entry.get("seed", 0)))
-                self._set_progress(100, "🔄 Proyecto reabierto: mismos ajustes y misma seed que la previa original")
+                if entry.get("resumed"):
+                    self._results._plan_edited = bool(entry.get("edited"))
+                    self._results._refresh_duration()
+                    self._set_progress(100, "↻  Todo como lo dejaste: {name}", name=Path(self._current_file).name)
+                else:
+                    self._set_progress(100, "🔄 Proyecto reabierto: mismos ajustes, mismos cortes y misma seed que la previa original")
             except Exception:
                 pass
 
@@ -6239,6 +6457,12 @@ class MainWindow(QMainWindow):
             self._progress_bar.setValue(int(pct))
         except Exception:
             pass
+        self._dock_progress(pct)
+
+    def _dock_progress(self, pct: int):
+        """El mismo porcentaje en el icono de la app (Dock de Mac / barra de tareas de Windows)."""
+        from src.ui import taskbar
+        taskbar.set_progress(self, int(pct))
 
     def _set_progress(self, pct: int, msg: str, **kw):
         """`msg` es el texto fuente en castellano (plantilla si lleva `kw`): se traduce según el idioma
@@ -6246,6 +6470,7 @@ class MainWindow(QMainWindow):
         self._progress_src = (msg, kw)
         text = tr(msg, **kw) if kw else i18n.translate(msg)
         _anim.smooth_progress(self._progress_bar, pct)
+        self._dock_progress(pct)
         # Guardar el mensaje limpio para la animación de puntos
         self._progress_msg = text.rstrip(".… ")
         self._progress_label.setText(text)
@@ -6257,13 +6482,14 @@ class MainWindow(QMainWindow):
         # en la waveform (boundaries_changed actualiza self._results._analysis)
         analysis = self._results._analysis or self._analysis
         if analysis:
-            self._plan    = build_preview_plan(analysis)
+            self._plan    = self._results.plan_for_preset(analysis)      # respeta la duración elegida
             self._analysis = analysis   # sincronizar el estado
             self._results.update_after_regen(self._plan)
             self._set_progress(100, "Plan actualizado con secciones editadas ✅")
 
 
     def _back_to_drop(self):
+        self._autosave_tick()                               # antes de salir de la previa: que se pueda seguir después
         self._analysis_token = None
         self._analysis_page.stop()
         self._fade_to_page(0)
@@ -6636,7 +6862,9 @@ class MainWindow(QMainWindow):
             r = self._results
             est = r._plan.estimated_duration_after_stretch if r._plan else 0.0
             settings = {"state": r.get_state(True, True, events=True), "tempo_mode": r.get_tempo_mode(),
-                        "tempo_events": r.get_tempo_events()}
+                        "tempo_events": r.get_tempo_events(),
+                        "cuts": [[float(g.source_start), float(g.source_end), int(g.cut_id or 0)] for g in r._plan.segments]
+                        if r._plan else []}
             add_entry(self._current_file, generated, seed=seed, bpm=r._bpm, key=r._key_str, duration_sec=est,
                       settings=settings, promo=bool(r.get_export_options().get("promo_mode")))
         except Exception:
@@ -6816,14 +7044,122 @@ class MainWindow(QMainWindow):
                 player.stop()
                 e.accept()
                 return
+            elif k == Qt.Key_C and not mods & (Qt.ControlModifier | Qt.AltModifier) and player._btn_compare.isEnabled():
+                _rp.compare_ab()
+                e.accept()
+                return
             elif k == Qt.Key_M:
                 player.toggle_mute()
                 e.accept()
                 return
         super().keyPressEvent(e)
 
+    # ── Autoguardado (v7.2, src/autosave.py) ───────────────────────────────────────────────────
+    def _autosave_payload(self) -> dict | None:
+        """Lo que hay que recordar del trabajo abierto (None si no hay ninguno o es la pista de ejemplo)."""
+        r = self.results_built()
+        if r is None or getattr(self, "_tour_demo", False) or self._stack.currentIndex() != 2 or not self._current_file \
+                or r._analysis is None or r._plan is None or r._source_path != self._current_file:
+            return None
+        return {
+            "source": str(self._current_file),
+            "cuts": [[float(g.source_start), float(g.source_end), int(g.cut_id or 0)] for g in r._plan.segments],
+            "drop_starts": [float(x) for x in (r._plan.drop_starts or [])],
+            "edited": bool(getattr(r, "_plan_edited", False)),
+            "settings": {"state": r.get_state(True, True, events=True), "tempo_mode": r.get_tempo_mode(),
+                         "tempo_events": r.get_tempo_events()},
+            "seed": int(r.get_seed()), "step": int(getattr(r, "_wizard_step", 2)), "studio": bool(r._studio),
+            "bpm_used": float(r._bpm or 0.0),
+            "cover": str(self._cfg.get("cover_path") or ""), "session_cover": str(self._cfg.get("session_cover_path") or ""),
+        }
+
+    def start_autosave(self) -> None:
+        """Enciende el autoguardado (lo llama `launch()`): cada 4 s, y solo escribe si algo ha cambiado."""
+        self._autosave_on = True
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.setInterval(4000)
+        self._autosave_timer.timeout.connect(self._autosave_tick)
+        self._autosave_timer.start()
+
+    def _autosave_tick(self) -> None:
+        if self._autosave_on:
+            self.autosave_now()
+
+    def autosave_now(self) -> bool:
+        """Guarda el trabajo abierto si ha cambiado. True si hay un trabajo que se podrá recuperar."""
+        from src import autosave
+        try:
+            data = self._autosave_payload()
+            if data is None:
+                return False
+            sig = json.dumps(data, sort_keys=True, default=str)
+            if sig == getattr(self, "_autosave_sig", None):
+                return True
+            r = self._results
+            pk = getattr(self, "_autosave_analysis", None)
+            if pk is None or pk[0] is not r._analysis:
+                pk = (r._analysis, autosave.pack_analysis(r._analysis, self._beat_grid, r._bpm, self._track_dur, self._key_res),
+                      autosave.fingerprint(self._current_file))
+                self._autosave_analysis = pk
+            if autosave.save({**data, **pk[2], "analysis": pk[1]}):
+                self._autosave_sig = sig
+                return True
+        except Exception:
+            pass
+        return False
+
+    def resume_autosave(self, silent: bool = False) -> bool:
+        """Vuelve al último trabajo tal y como estaba, sin analizar otra vez si el audio no ha cambiado."""
+        from src import autosave
+        data = autosave.load()
+        if data is None:
+            return False
+        src = data["source"]
+        project = {"settings": {**(data.get("settings") or {}), "cuts": data.get("cuts") or []}, "seed": data.get("seed", 0),
+                   "edited": bool(data.get("edited")), "resumed": True}
+        try:
+            if not autosave.same_file(data):
+                raise ValueError("el audio ha cambiado")
+            analysis, grid, bpm, dur, key_res = autosave.unpack_analysis(data["analysis"])
+        except Exception:                                  # el archivo es otro (o el autoguardado, de otra versión): se analiza
+            self._pending_project = project
+            self._load_file(src)
+            return True
+        r = self._results
+        if self._worker and self._worker.isRunning():
+            from src.ui import threads as _threads
+            _threads.retire(self._worker)
+        self._analysis_token = None
+        self._tour_demo = False
+        self._current_file = src
+        name = Path(src).name
+        self._hint_lbl.setText(name[:34] + ("…" if len(name) > 34 else ""))
+        for k, v in (("cover_path", data.get("cover")), ("session_cover_path", data.get("session_cover"))):
+            self._cfg[k] = v if v and Path(v).exists() else ""
+        self._pending_project = project
+        plan = r.plan_for_preset(analysis, 120)
+        self._on_analysis_done(analysis, plan, grid, float(data.get("bpm_used") or bpm), dur, key_res)
+        if int(data.get("step", 2)) == 3:
+            r.go_step(3, animate=False)
+        if not silent:
+            self._set_progress(100, "↻  Todo como lo dejaste: {name}", name=name)
+        return True
+
+    def offer_recovery(self) -> None:
+        """La vez anterior la app se cerró de golpe con un trabajo a medias: se ofrece recuperarlo."""
+        from src import autosave
+        data = autosave.load()
+        if data is None or self._stack.currentIndex() != 0:
+            return
+        from src.ui.toast import toast
+        toast(self, "info", "AutoPrevias se cerró sin querer", tr("Tu trabajo con «{n}» está guardado.", n=Path(data["source"]).stem),
+              action=("Recuperar", lambda: self.resume_autosave()))
+
     def closeEvent(self, event):
         """Detiene de forma limpia todos los hilos antes del cierre para evitar QThread Destroyed abort."""
+        self._autosave_tick()
+        from src.ui import taskbar
+        taskbar.set_progress(self, None)
         self._cleanup_threads()
         super().closeEvent(event)
 
@@ -6910,9 +7246,17 @@ def launch(initial_file: str = ""):
     _log_startup("Instanciando MainWindow...")
     win = MainWindow(initial_file=initial_file)
     app.aboutToQuit.connect(win._cleanup_threads)
+    from src import autosave as _autosave
+    crashed = _autosave.begin_session()                     # ¿la vez anterior se cerró de golpe?
+    app.aboutToQuit.connect(_autosave.end_session)
+    win.start_autosave()
+    from src.ui import theme_switch as _ts
+    handoff = _ts.read_handoff() if _ts.ARG in sys.argv else None
 
     def _after_open():
         _log_startup("Apertura terminada: ventana principal lista.")
+        if crashed and not initial_file and handoff is None:
+            QTimer.singleShot(700, win, win.offer_recovery)
         QTimer.singleShot(250, win, win.maybe_start_onboarding)     # bienvenida: solo en instalaciones nuevas
         try:                                   # v6.7.3: el motor (librosa/scipy) se precarga ya con la ventana abierta
             from src import lazylib
@@ -6922,8 +7266,11 @@ def launch(initial_file: str = ""):
 
     _log_startup("Mostrando ventana principal...")
     try:
-        from src.ui import intro as _intro
-        _intro.run(win, edition=get_edition(), on_done=_after_open)
+        if handoff is not None:                # v7.2: viene de cambiar de tema: sin apertura, donde estaba y con el trabajo
+            _ts.finish(win, handoff, on_done=_after_open)
+        else:
+            from src.ui import intro as _intro
+            _intro.run(win, edition=get_edition(), on_done=_after_open)
     except Exception as _e:                    # nunca se queda sin ventana por la animación
         _log_startup(f"Apertura animada no disponible: {_e}")
         win.setWindowOpacity(1.0)

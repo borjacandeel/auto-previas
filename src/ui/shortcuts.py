@@ -17,6 +17,8 @@ SHORTCUTS = (
     ("Inicio  ·  0", "Volver al principio"),
     ("Esc", "Detener"),
     ("M", "Silenciar / activar sonido"),
+    ("C", "Comparar la previa con el original en el mismo momento"),
+    (f"{MOD} + rueda del ratón", "Acercar o alejar la onda donde está el ratón"),
     (f"{MOD} + O", "Abrir un tema"),
     (f"{MOD} + G", "Generar la previa"),
     (f"{MOD} + 2  ·  {MOD} + 3", "Ir al paso ② Tu previa  ·  ③ Exportar"),

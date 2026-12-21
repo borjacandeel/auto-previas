@@ -41,8 +41,9 @@ DIALOG_QSS = f"""
     QTableWidget, QListWidget {{
         background: {BG2}; color: {TEXT}; border: 1px solid {BORDER}; border-radius: 8px;
         gridline-color: {BORDER}; font-size: 12px; outline: none;
+        selection-background-color: {_alpha("#ff1e38", 0x2e)}; selection-color: {TEXT};
     }}
-    QTableWidget::item:selected, QListWidget::item:selected {{ background: {_alpha(ACCENT, 0x33)}; color: {TEXT}; }}
+    QTableWidget::item:selected, QListWidget::item:selected {{ background: {_alpha("#ff1e38", 0x2e)}; color: {TEXT}; }}
     QHeaderView::section {{
         background: {BG3}; color: {TEXT2}; border: none; border-bottom: 1px solid {BORDER};
         padding: 6px; font-size: 11px; font-weight: 700;

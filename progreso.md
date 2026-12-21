@@ -2577,3 +2577,36 @@ Arreglo en `src/themes.py`:
 Auditoría automática (script en el scratchpad): recorre todos los widgets visibles de Inicio, ②, ③ y 12 diálogos y comprueba que ningún radio aplicable supera la mitad del lado → 0 casos (sin el guardián salían 19). Test `tests/test_radius_guard.py` (3). Suite completa **567 passed, 1 skipped**; selftests plus/basic/demo OK.
 
 **Publicada:** run 119, Release v7.1.1 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS, 2 PDF).
+
+## Sesión 98 — v7.2.0: 15 novedades (8 animaciones + 7 mejoras) (2026-12-21)
+
+**Pedido del usuario:** «listame 15 animaciones más y mejoras a implementar» → «ok mete todo».
+
+### Animaciones
+1. **Zoom fluido** (`waveform._zoom_to/_zoom_step/zoom_fit`): botones, Ctrl/⌘+rueda y pellizco, alrededor del ratón. Durante el movimiento la onda se sustituye por `WaveShot` (foto hecha con numpy, `src/ui/wave_live.py`): pintar la curva real costaba ~14 ms por fotograma; así va a 100-124 fps.
+2. **Latido:** `player.kick_pulse` saca la envolvente de graves del mismo recorrido que el vúmetro (ahora por bloques con soundfile, sin cargar el tema entero) y `BeatItem` ilumina la onda.
+3-5. **Cortes:** `motion.CutGrow` (crece al añadir), `CutDissolve` (se deshace al quitar), `RowShift` (las filas de la tabla se deslizan al reordenar).
+6. **Botones que se hunden:** `anim.PressGlow` (QGraphicsDropShadowEffect que además escala en `draw`); las `ClickCard` lo activan con la propiedad `pressfx`.
+7. **Vinilo:** `src/ui/vinyl.py` (`VinylDisc`), carátula del propio tema (`_track_cover`) o la de la firma.
+8. **Cambio de tema fundido:** `src/ui/theme_switch.py`. La ventana se tapa con el color del tema nuevo, se autoguarda, se lanza la app con `--theme-switch` y un fichero de relevo (`theme_handoff`, válido 2 min) y la nueva se destapa con el proyecto puesto. Probado con dos procesos reales (0,8 s).
+
+### Mejoras
+9. **Duración real:** `ResultPanel.plan_for_preset()` es el ÚNICO sitio para recalcular el plan (arrastrar, «Regenerar», «Restablecer», variante…): antes varias rutas usaban 120 s fijos. `DurationBar` + `_lbl_dur_real` + `fit_cuts()` («Ajustar a…»). El plan de reserva sin drops (`segments.py`) también escala a la duración pedida.
+10. **Etiquetas de cortes sin pisarse:** `wave_live.place_labels` (texto largo/medio/corto, filas y desplazamiento mínimo).
+11. **Minuto exacto al pasar el ratón:** `HoverTime`.
+12. **⇄ Comparar (tecla C):** `src/ui/compare.map_time` (función pura previa↔original) + `ResultPanel.compare_ab`.
+13. **Recientes con carátula:** `src/ui/cover_thumbs.py` (hilo aparte, caché en `<datos>/covers` con límite; archivo vacío = «no tiene»).
+14. **Autoguardado:** `src/autosave.py` (JSON atómico cada 4 s solo si algo cambia, ~18 KB; análisis incluido; huella del audio por tamaño+fecha; `session.lock` con PID para saber si la app se cerró de golpe). `MainWindow.resume_autosave/offer_recovery`. Sin secretos ni licencia dentro.
+15. **Progreso en el icono:** `src/ui/taskbar.py` (Dock con `NSDockTile` vía objc; Windows `ITaskbarList3`; si falla una vez no se insiste).
+
+### Errores encontrados y corregidos de paso
+- **La previa duraba más de lo elegido** (se vio al revisar la captura del manual: ponía 0:57 y el archivo duraba 1:05). La estimación dividía entre 1,075 fijo, de cuando la variación de BPM era del 15 %; hoy es del 3 % y cada segundo de vinilo suena ~3,5 s (rampa 0,08→1), o sea +5 s. Nuevo `src/engine/duration.py`: `output_seconds` hace la misma cuenta que `build_preview_audio` (misma curva y semilla, <1 ms, error <0,05 s contra el audio real), `raw_for` la invierte y `build_plan` pide al planificador los segundos de tema justos. Lo usan el panel, la onda al arrastrar, «Ajustar» y el lote. El recorte del plan ahora acaba en compases enteros.
+- `_clear_all()` quitaba el brillo y la estela del cabezal (no se veían desde v7.1 con un tema cargado).
+- «Retocar con más detalle» se abría sin la tabla de cortes (`_tabs` re-ocultado en `v5_layout.assemble`, desde v5).
+- La carátula incrustada de un tema se quedaba para el siguiente; la previa del tema anterior seguía disponible en el reproductor.
+- Colores de 8 cifras en bordes (`_alpha`); el test AST/regex ahora también mira variables en minúscula.
+- Recientes: hora cortada, selección morada. Inglés: `translate_widget` se saltaba el tooltip de los widgets con `set_text`; `refresh_language` ahora rehace onda, leyenda, títulos y duración.
+- «Reabrir proyecto» guarda y restaura también los cortes (no en la Demo).
+
+### Pruebas
+`tests/test_v72_features.py` (35). Suite completa en 4 trozos en paralelo: **598 passed, 2 skipped**. Selftest «como binario» en plus, basic y demo OK (bloque 7.2 nuevo). El icono de Dock/barra de tareas solo se puede probar de verdad en Mac/Windows (el CI ejecuta la llamada real; ver cómo queda es cosa del usuario).

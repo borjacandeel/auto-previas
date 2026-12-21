@@ -3,6 +3,39 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [7.2.0] - 2026-12-21
+
+15 novedades: 8 animaciones y 7 mejoras para trabajar más rápido y sin sustos.
+
+### Añadido
+- **Vinilo con tu carátula:** en el reproductor hay un disco con la carátula del tema que gira mientras suena y frena al pausar. Púlsalo para reproducir.
+- **⇄ Comparar:** salta entre la previa y el original en el mismo momento del tema y sin parar la música (tecla C).
+- **La onda late:** mientras suena, la onda se ilumina con cada golpe de bombo.
+- **Minuto exacto:** al pasar el ratón por la onda ves el tiempo y la parte del tema (Intro, Subida, Drop…).
+- **Zoom fluido:** la onda se acerca y se aleja suavemente justo donde tienes el ratón. También con Ctrl/⌘ y la rueda o pellizcando el trackpad.
+- **Duración real:** una barra te dice cuánto dura de verdad tu previa con los cortes que tienes, contando la variación de BPM y el vinilo. Si te pasas, «Ajustar» los acorta sin cambiarlos de sitio.
+- **Tu trabajo se guarda solo:** cortes, efectos, firma y ajustes. Si cierras la app, «Seguir con…» lo devuelve todo como estaba, sin analizar el tema otra vez. Si se cerró de golpe, la app te ofrece recuperarlo.
+- **Recientes con carátula:** cada previa y cada pista llevan su portada.
+- **Progreso en el icono de la app:** el Dock de Mac y la barra de tareas de Windows enseñan el porcentaje mientras se analiza o se genera.
+- **Cortes con vida:** al añadir un corte, crece; al quitarlo, se deshace; al cambiar el orden, las filas se deslizan.
+- **Botones que se hunden** un poco al pulsarlos.
+
+### Cambiado
+- **Cambiar el tema de la app** ya no te hace perder el trabajo: la app se funde con el aspecto nuevo y todo sigue donde estaba.
+- **Etiquetas de los cortes:** en temas largos ya no se pisan; se reparten en filas o se acortan.
+- «Reabrir proyecto» recupera también tus cortes, no solo los ajustes.
+
+### Corregido
+- **«2 min» son 2 minutos:** las previas salían unos 10 segundos más largas de lo elegido (2:10 en vez de 2:00) por el arranque y el frenazo de vinilo. Ahora duran lo que dice el botón, también en el lote y en la Demo, y los cortes acaban en compás entero.
+- **Temas largos:** al mover un corte, volver a los cortes automáticos o generar otra variante, la previa podía pasar de 2 minutos aunque hubieras elegido 60 s o 2 min. Ahora se respeta la duración elegida.
+- «Retocar con más detalle» se abría sin la tabla de cortes. Vuelve a salir.
+- La carátula de un tema se quedaba puesta al cargar el siguiente.
+- Al cargar otro tema, el reproductor aún dejaba escuchar la previa del anterior.
+- El brillo y la estela del cabezal no se veían con un tema cargado.
+- En Recientes, la hora salía cortada.
+- En Basic, el aviso de «previa generada» enseñaba el nombre de un archivo temporal en vez del tuyo.
+- En inglés quedaban varios textos en castellano (pasos, títulos, etiquetas de la onda y ayudas).
+
 ## [7.1.1] - 2026-12-21
 
 ### Corregido

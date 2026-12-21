@@ -202,6 +202,42 @@ class Tile(QPushButton):
         self.lbl_sub.setText(subtitle)
 
 
+class DurationBar(QWidget):
+    """Barrita fina: cuánto dura la previa respecto a la duración elegida (la marca). Verde si cabe; naranja lo que se pasa."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(10)
+        self._cur, self._goal = 0.0, 120.0
+
+    def set_values(self, cur: float, goal: float):
+        from src.ui import anim
+        self._goal = max(1.0, float(goal))
+        anim.animate_value(self, self._cur, float(cur), 320, self._set_cur, key="_bar_anim")
+
+    def _set_cur(self, v: float):
+        self._cur = max(0.0, float(v))
+        self.update()
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setPen(Qt.NoPen)
+        w, h, y = float(self.width()), 4.0, 3.0
+        full = max(self._cur, self._goal)
+        p.setBrush(QColor(BORDER))
+        p.drawRoundedRect(QRectF(0, y, w, h), 2, 2)
+        p.setBrush(QColor("#27c98a"))
+        p.drawRoundedRect(QRectF(0, y, w * min(self._cur, self._goal) / full, h), 2, 2)
+        if self._cur > self._goal + 3.0:
+            gx = w * self._goal / full
+            p.setBrush(QColor("#ff7b2b"))
+            p.drawRoundedRect(QRectF(gx, y, w - gx, h), 2, 2)
+            p.setBrush(QColor("#ffffff"))
+            p.drawRoundedRect(QRectF(gx - 1, 0, 2, 10), 1, 1)
+        p.end()
+
+
 class ClickCard(QFrame):
     """Tarjeta que reacciona a un clic en cualquier punto (para activar la casilla que lleva dentro)."""
     clicked = Signal()
@@ -211,6 +247,7 @@ class ClickCard(QFrame):
         self.setObjectName(name)
         self._name = name
         self.setCursor(Qt.PointingHandCursor)
+        self.setProperty("pressfx", name != "detailhead")          # v7.2: se hunde un poco al pulsarla
         self.set_selected(False)
 
     def set_selected(self, on: bool, locked: bool = False):

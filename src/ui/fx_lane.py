@@ -9,7 +9,7 @@ AutoPrevias — Carril de efectos sobre la forma de onda (Basic y Plus).
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QMimeData, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QMimeData, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QDrag, QFont, QFontMetrics, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider, QWidget)
 
@@ -329,11 +329,42 @@ if HAS_PG:
         fx_left = Signal()
         fx_dropped = Signal(str, float)
         fx_delete_key = Signal()
+        mouse_left = Signal()                       # v7.2: el ratón sale de la onda
+        zoom_at = Signal(float, float)              # v7.2: (factor del ancho visible, segundo bajo el ratón)
+        pan_by = Signal(float)                      # v7.2: fracción del ancho visible
 
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
             self.setAcceptDrops(True)
             self.viewport().setAcceptDrops(True)
+
+        def leaveEvent(self, ev):
+            self.mouse_left.emit()
+            super().leaveEvent(ev)
+
+        def wheelEvent(self, ev):
+            """Ctrl/⌘ + rueda: zoom donde está el ratón. Gesto horizontal del trackpad: desplaza la onda (si hay zoom).
+            La rueda normal sigue moviendo la pantalla, como siempre."""
+            d = ev.angleDelta()
+            if ev.modifiers() & Qt.ControlModifier and d.y():
+                self.zoom_at.emit(0.86 ** (d.y() / 120.0), self._time(ev))
+                ev.accept()
+                return
+            if abs(d.x()) > abs(d.y()) * 1.5 and d.x():
+                self.pan_by.emit(-d.x() / 1200.0)
+                ev.accept()
+                return
+            super().wheelEvent(ev)
+
+        def viewportEvent(self, ev):
+            try:
+                if ev.type() == QEvent.NativeGesture and ev.gestureType() == Qt.ZoomNativeGesture and ev.value():
+                    self.zoom_at.emit(max(0.5, min(2.0, 1.0 / (1.0 + ev.value()))), self._time(ev))     # pellizco (Mac)
+                    ev.accept()
+                    return True
+            except Exception:
+                pass
+            return super().viewportEvent(ev)
 
         def _kind(self, ev) -> str:
             md = ev.mimeData()

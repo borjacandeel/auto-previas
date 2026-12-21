@@ -465,6 +465,44 @@ def run_selftest() -> int:
         _h71.deleteLater()
         print("  ✓ v7.1: motion graphics (cortes, onda, efectos, cabezal, menús, licencia, Recientes) operativos")
 
+        # 7.2: vinilo, cortes que crecen/se deshacen, botones que se hunden, autoguardado, relevo de tema, icono, miniaturas
+        import json
+        from PySide6.QtWidgets import QPushButton as _QPB72
+        from src import autosave as _as72
+        from src.analysis.bpm import BeatGrid as _BG72
+        from src.analysis.structure import Section as _S72, SectionType as _ST72, StructureAnalysis as _SA72
+        from src.ui import anim as _an72, cover_thumbs as _ct72, taskbar as _tb72, theme_switch as _ts72, vinyl as _vi72
+        from src.ui.compare import map_time as _mt72
+        assert not _vi72.disc_image(78, None, 2.0).isNull() and not _vi72.VinylDisc().grab().isNull()
+        _h72 = _QW71()
+        _h72.resize(320, 140)
+        for _fx72 in (_mo71.CutGrow(_h72, _h72.grab(), _QR71(40, 0, 90, 140)), _mo71.CutDissolve(_h72, _h72.grab(), _QR71(40, 0, 90, 140)),
+                      _mo71.RowShift(_h72, _h72.grab(), [(_QR71(0, 0, 320, 28), _QR71(0, 28, 320, 28))], 0, [_QR71(0, 56, 320, 28)])):
+            for _t72 in (0.0, 0.15, 0.4):
+                _fx72.t = _t72
+                assert not _fx72.grab().isNull()
+            _fx72.finish()
+        _b72 = _QPB72("OK", _h72)
+        _e72 = _an72.PressGlow(_b72)
+        _e72.setBlurRadius(8)
+        _b72.setGraphicsEffect(_e72)
+        _e72.set_press(1.0)
+        assert not _h72.grab().isNull()
+        _c72 = _ts72.ThemeCover(_h72, "onedark")
+        for _k72 in (0.0, 0.5, 1.0):
+            _c72.set_k(_k72)
+            assert not _c72.grab().isNull()
+        _an0 = _SA72(sections=[_S72(type=_ST72.DROP, start_time=0.0, end_time=30.0)], duration=30.0, bpm=128.0)
+        _g0 = _BG72(bpm=128.0, beat_times=np.arange(0, 30, 0.5), beat_frames=np.arange(60), sr=22050, hop_length=512)
+        _r72 = _as72.unpack_analysis(json.loads(json.dumps(_as72.pack_analysis(_an0, _g0, 128.0, 30.0))))
+        assert _r72[0] == _an0 and _r72[2] == 128.0
+        assert abs(_mt72([(10, 20), (40, 50)], 10.0, 6.0, False) - 42.0) < 1e-6
+        assert _ct72.thumb("/no/existe.mp3") is None
+        _tb72.set_progress(_h72, 40)                       # Dock / barra de tareas: que el sistema lo admita o no, sin cerrarse
+        _tb72.set_progress(_h72, None)
+        _h72.deleteLater()
+        print("  ✓ v7.2: vinilo, cortes y botones animados, comparar, autoguardado, cambio de tema, carátulas e icono con progreso")
+
         # Diseño 5.0: interruptor animado (QPropertyAnimation + Property), pantalla de destino, paso ② / ③, Estudio y avisos
         from PySide6.QtWidgets import QMainWindow as _QMW
         from src.ui import anim as _anim5

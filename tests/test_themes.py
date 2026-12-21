@@ -149,7 +149,7 @@ def test_el_selector_de_tema_guarda_la_eleccion_y_pide_reiniciar(monkeypatch):
     assert set(d._theme_tiles) == set(themes.theme_keys()) and d._theme_tiles["carbon"].isChecked()   # v7: Carbón Neón por defecto
     d._theme_tiles["onedark"].click()
     assert C.load()["theme"] == "onedark" and d._theme_tiles["onedark"].isChecked() and not d._theme_tiles["carbon"].isChecked()
-    assert asked and "reiniciar" in asked[0].lower()
+    assert asked and "tema" in asked[0].lower()
     assert "reiniciar" in d._lbl_theme.text().lower()
     d._theme_tiles["original"].click()                                 # volver al tema en marcha: no pregunta
     assert len(asked) == 1 and C.load()["theme"] == "original"

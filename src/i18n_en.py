@@ -725,23 +725,23 @@ EN_TOUR = {
     "Básica genera MP3 y vídeo animado con marca de agua. Las funciones de Plus aparecerán marcadas con un candado.":
         "Basic generates MP3 and an animated video with a watermark. Plus features appear marked with a padlock.",
     "Barra de estado": "Status bar",
-    "Abajo ves siempre qué está pasando: análisis, progreso de la exportación y el resultado (BPM, tonalidad y drops).":
-        "Down here you always see what is happening: analysis, export progress and the result (BPM, key and drops).",
+    "Abajo ves siempre qué está pasando: análisis, progreso de la exportación y el resultado (BPM, tonalidad y drops). El porcentaje también sale en el icono de la app, por si estás en otra ventana.":
+        "Down here you always see what is happening: analysis, export progress and the result (BPM, key and drops). The percentage also shows on the app icon, in case you are in another window.",
     "Vamos a verlo en acción": "Let's see it in action",
     "Voy a cargar una pista de ejemplo (sintética, no se guarda nada) para enseñarte el panel de resultados real. Pulsa «Siguiente»: el análisis tarda unos segundos.":
         "I'm going to load a sample track (synthetic, nothing is saved) to show you the real results panel. Press “Next”: the analysis takes a few seconds.",
     "La forma de onda": "The waveform",
-    "Aquí ves la estructura del tema: intro, subida, drop, descanso… AutoPrevias la detecta sola. Haz clic para escuchar desde ese punto y arrastra los marcadores para retocar dónde se corta.":
-        "Here you see the structure of the track: intro, build-up, drop, breakdown… AutoPrevias detects it by itself. Click to listen from that point and drag the markers to fine-tune where it cuts.",
+    "Aquí ves la estructura del tema: intro, subida, drop, descanso… AutoPrevias la detecta sola. Haz clic para escuchar desde ese punto y arrastra los marcadores para retocar dónde se corta. Al pasar el ratón ves el minuto exacto; acerca con − y +, con Ctrl/⌘ y la rueda o pellizcando el trackpad.":
+        "Here you see the structure of the track: intro, build-up, drop, breakdown… AutoPrevias detects it by itself. Click to listen from that point and drag the markers to fine-tune where it cuts. Hover to see the exact time; zoom with − and +, with Ctrl/⌘ and the wheel or by pinching the trackpad.",
     "Reproductor": "Player",
-    "Escucha la pista original y la previa generada, y cambia de una a otra al instante. Barra espaciadora = reproducir/pausar · flechas = saltar 5 s · Esc = detener.":
-        "Listen to the original track and the generated preview and switch between them instantly. Space bar = play/pause · arrow keys = skip 5 s · Esc = stop.",
+    "Escucha la pista original y la previa generada. Con «⇄ Comparar» (tecla C) saltas de una a otra en el mismo momento del tema, sin parar la música. La carátula gira como un vinilo mientras suena. Barra espaciadora = reproducir/pausar · flechas = saltar 5 s · Esc = detener.":
+        "Listen to the original track and the generated preview. With “⇄ Compare” (C key) you jump between them at the same moment of the track, without stopping the music. The artwork spins like a vinyl record while it plays. Space bar = play/pause · arrow keys = skip 5 s · Esc = stop.",
     "Lo que AutoPrevias ha medido": "What AutoPrevias has measured",
     "Archivo, BPM, tonalidad (en Camelot, para mezclar en armonía), duración, número de drops y duración estimada de la previa. Si el BPM no es correcto, haz doble clic en la tarjeta BPM y corrígelo.":
         "File, BPM, key (in Camelot, to mix harmonically), duration, number of drops and estimated preview length. If the BPM is wrong, double-click the BPM card and correct it.",
     "Duración de la previa": "Preview length",
-    "Elige 60 s (extendida) o 120 s (club). Los cortes se recalculan al instante y siempre caen en compás.":
-        "Pick 60 s (extended) or 120 s (club). The cuts are recalculated instantly and always land on the beat.",
+    "Elige 60 s (extendida) o 120 s (club). Los cortes se recalculan al instante y siempre caen en compás. Debajo ves lo que dura de verdad con tus cambios; si te pasas, «Ajustar» encoge tus cortes sin moverlos de sitio.":
+        "Pick 60 s (extended) or 120 s (club). The cuts are recalculated instantly and always land on the beat. Below you see how long it really is with your changes; if you go over, “Fit” shortens your cuts without moving them.",
     "Para mandar al promotor, 120 s; para un avance más corto, 60 s.": "To send to a promoter, 120 s; for a shorter teaser, 60 s.",
     "Carpeta predeterminada donde se guardan las previas: {p}": "Default folder where previews are saved: {p}",
     "📁 Carpeta de previas": "📁 Previews folder",
@@ -1203,4 +1203,54 @@ EN.update({
     "¡Listo!": "Done!",
     "Detectando BPM, beat grid y tonalidad…": "Detecting BPM, beat grid and key…",
     "Tonalidad Armónica y Camelot detectada": "Harmonic key and Camelot detected",
+})
+
+# ── v7.2.0: onda viva, vinilo, duración real, comparar, autoguardado, cambio de tema ───────────────────────
+EN.update({
+    "Tu trabajo se guarda solo": "Your work saves itself",
+    "Cortes, efectos, firma y ajustes se guardan solos mientras trabajas. Si cierras la app (o se va la luz), pulsa «Seguir con…» en la pantalla de inicio y todo vuelve como estaba, sin analizar el tema otra vez.":
+        "Cuts, effects, signature and settings are saved by themselves while you work. If you close the app (or the power goes out), press “Continue with…” on the home screen and everything comes back as it was, without analyzing the track again.",
+    "⇄ Comparar": "⇄ Compare",
+    "Salta entre la previa y el original en el MISMO momento del tema, sin parar la música (tecla C)":
+        "Jump between the preview and the original at the SAME moment of the track, without stopping the music (C key)",
+    "Comparar la previa con el original en el mismo momento": "Compare the preview with the original at the same moment",
+    "Acercar o alejar la onda donde está el ratón": "Zoom the waveform in or out where the mouse is",
+    "Reproducir / pausa": "Play / pause",
+    "Tu previa dura {t}": "Your preview lasts {t}",
+    "Ahora dura {t}: se pasa {d} de los {p}": "Now it lasts {t}: {d} over the {p}",
+    "Ahora dura {t}: puedes añadir {d} más": "Now it lasts {t}: you can add {d} more",
+    "Ajustar a {p}": "Fit to {p}",
+    "Acorta o alarga tus cortes hasta esa duración sin cambiarlos de sitio ni de orden":
+        "Shortens or lengthens your cuts to that duration without changing their place or order",
+    "¿Aplicar el tema ahora?": "Apply the theme now?",
+    "AutoPrevias se vuelve a abrir en un momento y tu trabajo sigue donde estaba.\nSi estás generando una previa o un vídeo, espera a que termine.":
+        "AutoPrevias reopens in a moment and your work stays where it was.\nIf you are generating a preview or a video, wait for it to finish.",
+    "Aplicar ahora": "Apply now",
+    "⚠ No se pudo reiniciar: cierra AutoPrevias y vuelve a abrirla para ver el tema nuevo":
+        "⚠ Could not restart: close AutoPrevias and open it again to see the new theme",
+    "AutoPrevias se cerró sin querer": "AutoPrevias closed unexpectedly",
+    "Tu trabajo con «{n}» está guardado.": "Your work on “{n}” is saved.",
+    "Recuperar": "Recover",
+    "↻  Todo como lo dejaste: {name}": "↻  Everything as you left it: {name}",
+    "🔄 Proyecto reabierto: mismos ajustes, mismos cortes y misma seed que la previa original":
+        "🔄 Project reopened: same settings, same cuts and same seed as the original preview",
+    "{o}º · ✂ Corte {n} · {dur}": "#{o} · ✂ Cut {n} · {dur}",
+    "✂️ Corte {n}: {a} – {b} ({d}) · la previa quedaría en {t}": "✂️ Cut {n}: {a} – {b} ({d}) · the preview would be {t}",
+    "✓  Tu tema": "✓  Your track",
+    "1  Tu tema": "1  Your track",
+    "2  Tu previa": "2  Your preview",
+    "✓  Tu previa": "✓  Your preview",
+    "3  Exportar": "3  Export",
+    "Recientes, Modo Lote y Firmar tema entero": "Recent, Batch mode and Sign full track",
+    "Guía de 2 minutos, atajos de teclado y soporte": "2-minute guide, keyboard shortcuts and support",
+    "Doble clic para corregir el BPM": "Double-click to correct the BPM",
+    "Las zonas marcadas son lo que entra en la previa. Arrastra los bordes verdes y rojos para cambiarlas.": "The marked areas are what goes into the preview. Drag the green and red edges to change them.",
+    "¿CUÁNTO DEBE DURAR?": "HOW LONG SHOULD IT BE?",
+    "CÓMO SUENA EL PRINCIPIO Y EL FINAL": "HOW IT STARTS AND ENDS",
+    "NOMBRE Y CARPETA": "NAME AND FOLDER",
+    "FIRMA Y CARÁTULA": "SIGNATURE AND ARTWORK",
+    "Vídeo para redes": "Video for social media",
+    "{o}º": "#{o}",
+    "{o}º · {dur}": "#{o} · {dur}",
+    "Reproduciendo": "Playing",
 })

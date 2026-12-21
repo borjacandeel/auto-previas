@@ -528,18 +528,20 @@ def install_from_config() -> str:
         return BASE_THEME
 
 
-def restart_application() -> bool:
+def restart_application(extra: list | None = None) -> bool:
     """Vuelve a abrir la aplicación (para aplicar un tema nuevo). Devuelve True si se lanzó el nuevo proceso."""
     import subprocess
     try:
         exe = str(sys.executable)
         if sys.platform == "darwin" and ".app/Contents/MacOS" in exe:
             # En macOS la nueva instancia debe abrirse con LaunchServices (foco, Dock y notificaciones del paquete .app)
-            subprocess.Popen(["open", "-n", exe.split(".app/Contents/MacOS")[0] + ".app"])
+            subprocess.Popen(["open", "-n", exe.split(".app/Contents/MacOS")[0] + ".app"]
+                             + (["--args", *extra] if extra else []))
             return True
         args = [sys.executable] + ([] if getattr(sys, "frozen", False) else sys.argv)
         if getattr(sys, "frozen", False):
             args += [a for a in sys.argv[1:] if a not in ("--restarted",)]
+        args = [a for a in args if a != "--theme-switch"] + list(extra or [])
         kw = {"close_fds": True}
         if sys.platform == "win32":
             kw["creationflags"] = 0x00000008 | 0x00000200      # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP

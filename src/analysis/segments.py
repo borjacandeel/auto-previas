@@ -197,6 +197,13 @@ def _build_preview_plan(
                 dur = effective_target
             segs.append(PreviewSegment(section=s, trimmed_start=0.0, trimmed_end=dur))
         raw = sum(s.duration for s in segs)
+        # v7.2: la suma de los tres también debe caber en la duración pedida (en temas largos sin drops claros cada
+        # trozo podía llegar a los 2 minutos y la previa salía de 5)
+        limit = effective_target * stretch_factor if effective_target else 0.0
+        if limit and raw > limit:
+            for sg in segs:
+                sg.trimmed_end = sg.trimmed_start + sg.duration * limit / raw
+            raw = sum(s.duration for s in segs)
         return PreviewPlan(
             segments=segs,
             estimated_duration_before_stretch=raw,
@@ -208,7 +215,7 @@ def _build_preview_plan(
         # Tomar el drop de mayor impacto
         best_drop = max(all_drops, key=lambda d: getattr(d, "fullness", d.energy) * (d.duration ** 0.5))
         bu_s = max(0.0, best_drop.start_time - min(4.0 * bar_dur, 5.0))
-        target_len = effective_target if effective_target >= 10.0 else 15.0
+        target_len = effective_target if effective_target >= 6.0 else 15.0
         c_end = min(best_drop.end_time, bu_s + target_len)
         sec = Section(
             type=best_drop.type,
@@ -414,8 +421,16 @@ def _build_preview_plan(
     if final_est > max_limit and final_est > 0:
         ratio = max_limit / final_est
         trimmed_segs = []
-        for seg in segments:
-            new_dur = max(4.0, seg.duration * ratio)
+        want = [max(4.0, seg.duration * ratio) for seg in segments]
+        # v7.2: compases enteros (antes el recorte podía acabar a mitad de compás); los que sobran, a quien más pierde
+        lens = [int(w / bar_dur + 1e-6) * bar_dur if w >= 2 * bar_dur else w for w in want]
+        budget = sum(want)
+        while budget - sum(lens) >= bar_dur:
+            k = max(range(len(lens)), key=lambda q: want[q] - lens[q])
+            if want[k] - lens[k] <= 1e-6 or lens[k] + bar_dur > segments[k].duration + 1e-6:
+                break
+            lens[k] += bar_dur
+        for seg, new_dur in zip(segments, lens):
             trimmed_segs.append(PreviewSegment(
                 section=seg.section,
                 trimmed_start=seg.trimmed_start,

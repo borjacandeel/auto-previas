@@ -41,6 +41,7 @@ class _Lento(QThread):
     def run(self):
         for _ in range(200):
             if self._stop or self.isInterruptionRequested():
+                self.msleep(250)                                # como una consulta de red: tarda en hacer caso
                 return
             self.msleep(5)
 
@@ -60,7 +61,7 @@ def test_cerrar_licencia_retira_la_consulta_de_caducidad(monkeypatch):
     assert t.parent() is None and t in T.running()             # ya no muere con la ventana
     dlg.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    assert T.wait_all(3000)
+    assert t.wait(3000) and t not in T.running()               # solo el suyo: puede haber otros de tests anteriores
 
 
 def test_la_comprobacion_de_actualizaciones_se_retira_al_cerrar_la_app():

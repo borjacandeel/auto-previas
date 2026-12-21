@@ -397,12 +397,21 @@ class LicenseDialog(QDialog):
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Question)
         box.setWindowTitle(tr("Cambiar el tema"))
-        box.setText(tr("Para aplicar el tema hay que reiniciar AutoPrevias."))
-        box.setInformativeText(tr("Si estás generando una previa o un vídeo, espera a que termine antes de reiniciar."))
-        b_now = box.addButton(tr("Reiniciar ahora"), QMessageBox.AcceptRole)
+        box.setText(tr("¿Aplicar el tema ahora?"))
+        box.setInformativeText(tr("AutoPrevias se vuelve a abrir en un momento y tu trabajo sigue donde estaba.\n"
+                                  "Si estás generando una previa o un vídeo, espera a que termine."))
+        b_now = box.addButton(tr("Aplicar ahora"), QMessageBox.AcceptRole)
         box.addButton(tr("Después"), QMessageBox.RejectRole)
         box.exec()
         if box.clickedButton() is b_now:
+            win = self.parentWidget().window() if self.parentWidget() is not None else None
+            if win is not None and hasattr(win, "autosave_now"):          # v7.2: fundido de un tema a otro
+                from src.ui import theme_switch
+                tile = self._theme_tiles.get(key)
+                at = win.mapFromGlobal(tile.mapToGlobal(tile.rect().center())) if tile is not None else None
+                self.accept()
+                theme_switch.start(win, key, at)
+                return
             from PySide6.QtWidgets import QApplication
             from src import themes as _t
             if _t.restart_application():

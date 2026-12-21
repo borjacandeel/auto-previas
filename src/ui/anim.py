@@ -180,7 +180,7 @@ def pulse_border(widget: QWidget, base_qss: str, hot_qss: str, ms: int = 220) ->
 
 # ═══════════════════════════ 4.1: animaciones por toda la app ═══════════════════════════
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt as _Qt                       # noqa: E402
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Qt as _Qt                   # noqa: E402
 from PySide6.QtGui import QColor                                                    # noqa: E402
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QDialog, QGraphicsDropShadowEffect,  # noqa: E402
                                QProgressBar, QPushButton, QToolButton)
@@ -232,6 +232,55 @@ def animate_value(owner, start: float, end: float, ms: int, setter, easing=QEasi
 
 # ── botones con vida: brillo al pasar el ratón y «hundido» al pulsar ──────────────────────────────
 
+class PressGlow(QGraphicsDropShadowEffect):
+    """Brillo del botón que además sabe HUNDIRSE (v7.2): `press` va de 0 (suelto) a 1 (pulsado) y el botón entero, con su
+    texto y su icono, se encoge unos píxeles hacia dentro. Suelto cuesta lo mismo que el brillo de siempre."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._press = 0.0
+
+    def press(self) -> float:
+        return self._press
+
+    def set_press(self, v: float):
+        if abs(v - self._press) > 1e-4:
+            self._press = float(v)
+            self.update()
+
+    def draw(self, painter):
+        k = self._press
+        if abs(k) < 0.004 or self.blurRadius() <= 0:             # (sin brillo, Qt pinta directo y no se puede encoger)
+            super().draw(painter)
+            return
+        try:
+            src = self.sourceBoundingRect(Qt.DeviceCoordinates)
+            box = self.boundingRectFor(src).toAlignedRect()
+            dpr = painter.device().devicePixelRatioF()
+            pix = QPixmap(max(1, int(round(box.width() * dpr))), max(1, int(round(box.height() * dpr))))
+            pix.setDevicePixelRatio(dpr)
+            pix.fill(Qt.transparent)
+            q = QPainter(pix)
+            q.setWindow(box)                                     # (la sombra de Qt ignora las transformaciones, no la ventana)
+            q.setViewport(0, 0, box.width(), box.height())
+            super().draw(q)
+            q.end()
+            dx = min(3.2, src.width() * 0.035) * k
+            dy = min(2.0, src.height() * 0.05) * k
+            sx, sy = 1.0 - 2.0 * dx / max(1.0, src.width()), 1.0 - 2.0 * dy / max(1.0, src.height())
+            c = src.center()
+            painter.save()
+            painter.setWorldTransform(QTransform())
+            painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
+            painter.translate(c)
+            painter.scale(sx, sy)
+            painter.translate(-c)
+            painter.drawPixmap(box.topLeft(), pix)
+            painter.restore()
+        except Exception:
+            super().draw(painter)
+
+
 class ButtonFx(QObject):
     """Filtro de eventos de TODA la aplicación: los botones reales (no los iconos diminutos de las tablas) brillan
     al pasar el ratón y se «hunden» un instante al pulsarlos. El efecto se crea al primer paso del ratón y se quita
@@ -242,7 +291,9 @@ class ButtonFx(QObject):
 
     @staticmethod
     def _eligible(w) -> bool:
-        if not isinstance(w, (QPushButton, QToolButton)) or not w.isEnabled():
+        if not isinstance(w, (QPushButton, QToolButton)) and not w.property("pressfx"):
+            return False
+        if not w.isEnabled():
             return False
         if w.property("nofx") or w.height() < 22 or w.width() < 28:
             return False
@@ -256,7 +307,7 @@ class ButtonFx(QObject):
             return ex
         if not create or w.graphicsEffect() is not None:
             return None
-        ex = QGraphicsDropShadowEffect(w)
+        ex = PressGlow(w)
         ex.setOffset(0, 0)
         ex.setBlurRadius(0)
         ex.setColor(QColor(*GLOW_COLOR, 0))
@@ -288,24 +339,47 @@ class ButtonFx(QObject):
                     pass
         animate_value(w, 0.0, 1.0, ms, _set, QEasingCurve.OutCubic, _fin, key="_glow_anim")
 
+    @staticmethod
+    def _press_to(w, target: float, ms: int, easing, remove_at_end: bool = False):
+        """Hunde (1) o suelta (0) el botón. Con `remove_at_end` quita el efecto al terminar (tarjetas sin brillo)."""
+        ex = w.graphicsEffect()
+        if not isinstance(ex, PressGlow):
+            return
+        if target > 0 and ex.blurRadius() < 1:
+            ex.setBlurRadius(1)
+
+        def _fin():
+            if remove_at_end and w.graphicsEffect() is ex:
+                w.setGraphicsEffect(None)
+        animate_value(w, ex.press(), target, ms, ex.set_press, easing, _fin, key="_press_anim")
+
     def eventFilter(self, obj, ev):
         t = ev.type()
         if t not in (QEvent.Enter, QEvent.Leave, QEvent.MouseButtonPress, QEvent.MouseButtonRelease,
                      QEvent.EnabledChange):
             return False
-        if not isinstance(obj, (QPushButton, QToolButton)) or not enabled():
+        is_btn = isinstance(obj, (QPushButton, QToolButton))
+        if not (is_btn or (isinstance(obj, QWidget) and obj.property("pressfx"))) or not enabled():
             return False
         try:
-            if t == QEvent.Enter and self._eligible(obj):
+            if t == QEvent.EnabledChange:
+                if not obj.isEnabled() and self._effect(obj, False) is not None:
+                    obj.setGraphicsEffect(None)
+            elif t == QEvent.MouseButtonPress:
+                if self._effect(obj, self._eligible(obj)) is not None and is_btn:
+                    self._glow_to(obj, 7, 190, 70)                        # el brillo se recoge…
+                self._press_to(obj, 1.0, 70, QEasingCurve.OutQuad)        # …y el botón se hunde
+            elif t == QEvent.MouseButtonRelease:
+                if is_btn and self._effect(obj, False) is not None:
+                    self._glow_to(obj, 16, 120, 140)
+                self._press_to(obj, 0.0, 260, QEasingCurve.OutBack, remove_at_end=not is_btn)       # vuelve con rebote
+            elif not is_btn:
+                pass
+            elif t == QEvent.Enter and self._eligible(obj):
                 self._glow_to(obj, 16, 120, 140)
             elif t == QEvent.Leave and self._effect(obj, False) is not None:
+                self._press_to(obj, 0.0, 160, QEasingCurve.OutQuad)
                 self._glow_to(obj, 0, 0, 160, remove_at_end=True)
-            elif t == QEvent.MouseButtonPress and self._effect(obj, False) is not None:
-                self._glow_to(obj, 5, 190, 70, offset_y=1.5)              # «se hunde»: el brillo se recoge
-            elif t == QEvent.MouseButtonRelease and self._effect(obj, False) is not None:
-                self._glow_to(obj, 16, 120, 140)
-            elif t == QEvent.EnabledChange and not obj.isEnabled() and self._effect(obj, False) is not None:
-                obj.setGraphicsEffect(None)
         except RuntimeError:
             pass
         return False
@@ -336,7 +410,7 @@ def pulse_glow(btn: QWidget, on: bool, lo: float = 8, hi: float = 26, ms: int = 
         return
     ex = btn.graphicsEffect()
     if ex is None or not ex.property("pulsefx"):
-        ex = QGraphicsDropShadowEffect(btn)
+        ex = PressGlow(btn)
         ex.setOffset(0, 0)
         ex.setProperty("pulsefx", True)
         btn.setGraphicsEffect(ex)
@@ -512,7 +586,7 @@ def crossfade_transition(widget: QWidget, change_fn, ms: int = 260) -> None:
 # ── transiciones con «fotos» (estables a ≥120 fps) ────────────────────────────────────────────────
 
 from PySide6.QtCore import QRectF, QEvent as _QEvent                                 # noqa: E402
-from PySide6.QtGui import QPainter                                                    # noqa: E402
+from PySide6.QtGui import QPainter, QPixmap, QTransform                               # noqa: E402
 
 
 class _SnapOverlay(QWidget):

@@ -212,6 +212,27 @@ class ClickableSlider(QSlider):
         super().mousePressEvent(ev)
 
 
+def kick_pulse(low: np.ndarray, win: int = 15) -> np.ndarray:
+    """Energía de graves (50 por segundo) → golpe del bombo 0..1. Se quita el «suelo» de ±0,3 s (un bajo continuo no
+    cuenta como golpe) y cada golpe cae de forma exponencial, para que se vea latir y no parpadear."""
+    low = np.asarray(low, dtype=np.float32)
+    if len(low) < 3:
+        return np.zeros(len(low), dtype=np.float32)
+    pad = np.pad(low, win, mode="edge")
+    floor = np.lib.stride_tricks.sliding_window_view(pad, 2 * win + 1).min(axis=1)
+    hit = low - floor
+    top = float(np.percentile(hit, 97))
+    if top < 1e-3:
+        return np.zeros(len(low), dtype=np.float32)
+    hit = np.clip(hit / top, 0.0, 1.0)
+    out = np.empty(len(hit), dtype=np.float32)
+    v = 0.0
+    for i, h in enumerate(hit.tolist()):
+        v = h if h > v else v * 0.86
+        out[i] = v
+    return out
+
+
 class PlayerWidget(QWidget):
     """
     Reproductor de audio integrado con PySide6.QtMultimedia.
@@ -222,6 +243,8 @@ class PlayerWidget(QWidget):
     """
     position_changed = Signal(float)
     track_switched   = Signal(str)
+    playing_changed  = Signal(bool)        # v7.2: suena / se para (cabezal fluido, latido de la onda y vinilo)
+    compare_requested = Signal()           # v7.2: ⇄ original / previa en el mismo momento del tema
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -241,6 +264,7 @@ class PlayerWidget(QWidget):
         self._vu_peaks_L: np.ndarray | None = None
         self._vu_peaks_R: np.ndarray | None = None
         self._vu_fps: float = 50.0
+        self._pulse_cache: dict[str, np.ndarray] = {}      # v7.2: golpe del bombo (0..1), 50 valores por segundo
 
         self._build_ui()
         self._setup_player()
@@ -248,9 +272,18 @@ class PlayerWidget(QWidget):
     # ── Construcción UI ───────────────────────────────────────────────────────
 
     def _build_ui(self):
-        root = QVBoxLayout(self)
+        # v7.2: a la izquierda, la carátula del tema girando como un vinilo; a la derecha, los controles de siempre
+        from src.ui.vinyl import VinylDisc
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(14)
+        self._vinyl = VinylDisc()
+        self._vinyl.clicked.connect(lambda: self.toggle_play())
+        outer.addWidget(self._vinyl, 0, Qt.AlignVCenter)
+        root = QVBoxLayout()
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(6)
+        outer.addLayout(root, 1)
 
         # ── Fila superior: Selector de pista (Original / Previa) + Estado ───
         top_row = QHBoxLayout()
@@ -271,10 +304,25 @@ class PlayerWidget(QWidget):
         self._btn_mode_preview.setToolTip("Escuchar la previa recortada con sus transiciones y cambios de BPM")
         self._btn_mode_preview.clicked.connect(lambda _=False: self._switch_to_preview())
 
+        # v7.2: comparar la previa con el original sin perder el sitio
+        self._btn_compare = QPushButton("⇄ Comparar")
+        self._btn_compare.setFixedHeight(24)
+        self._btn_compare.setCursor(Qt.PointingHandCursor)
+        self._btn_compare.setEnabled(False)
+        self._btn_compare.setToolTip("Salta entre la previa y el original en el MISMO momento del tema, sin parar la música (tecla C)")
+        self._btn_compare.clicked.connect(lambda _=False: self.compare_requested.emit())
+        self._btn_compare.setStyleSheet(f"""
+            QPushButton {{ background: {_BG3}; color: {_TEXT}; border: 1px solid {_BORDER}; border-radius: 5px;
+                font-size: 10px; font-weight: 700; padding: 0 10px; }}
+            QPushButton:hover {{ background: {_BG5}; border-color: {_alpha(_ACCENT, 0x88)}; }}
+            QPushButton:disabled {{ color: {_TEXT_DIM}; background: transparent; border-color: transparent; }}
+        """)
+
         self._update_mode_buttons_style(is_source=True)
 
         top_row.addWidget(self._btn_mode_source)
         top_row.addWidget(self._btn_mode_preview)
+        top_row.addWidget(self._btn_compare)
         top_row.addStretch()
 
         self._lbl_status = QLabel("Sin archivo cargado")
@@ -336,7 +384,7 @@ class PlayerWidget(QWidget):
         self._lbl_time.setAlignment(Qt.AlignCenter)
         self._lbl_time.setStyleSheet(
             "color: #ff203a; font-size: 11px; font-weight: 800; font-family: 'Menlo', 'Consolas', monospace;"
-            "background: #190507; border: 1px solid #ff203a44; border-radius: 8px; padding: 2px 8px;"
+            "background: #190507; border: 1px solid rgba(255, 32, 58, 68); border-radius: 8px; padding: 2px 8px;"
         )
         # v7.1.1: ancho medido con la fuente real (en Mac «40:18» se cortaba con el ancho fijo de antes)
         self._lbl_time.ensurePolished()
@@ -590,6 +638,9 @@ class PlayerWidget(QWidget):
         """Asigna y carga el track original subido por el usuario."""
         self._source_path = path
         self._source_play_path = None
+        self._preview_path = ""                    # v7.2: la previa de otro tema ya no vale (antes se quedaba y sonaba)
+        self._btn_mode_preview.setEnabled(False)
+        self._btn_compare.setEnabled(False)
         self._btn_mode_source.setEnabled(True)
         self._switch_to_source(autoplay=autoplay)
 
@@ -597,7 +648,46 @@ class PlayerWidget(QWidget):
         """Asigna la previa generada y cambia la reproducción a ella."""
         self._preview_path = path
         self._btn_mode_preview.setEnabled(True)
+        self._btn_compare.setEnabled(bool(self._source_path))
         self._switch_to_preview(autoplay=autoplay)
+
+    def is_playing_preview(self) -> bool:
+        return bool(self._preview_path) and bool(self._current_path) and \
+            str(Path(self._preview_path).resolve()) == self._current_path
+
+    def jump_to(self, preview: bool, time_sec: float):
+        """Cambia de pista (previa u original) y se coloca en `time_sec`; si estaba sonando, sigue sonando."""
+        if not HAS_MEDIA or self._player is None:
+            return
+        playing = self.is_playing()
+        (self._switch_to_preview if preview else self._switch_to_source)(autoplay=playing)
+        self._pending_seek = max(0.0, float(time_sec))
+        if not playing:
+            self._keep_pending = True
+        self.position_changed.emit(self._pending_seek)
+
+    def set_cover(self, path: str | None):
+        """Carátula del vinilo."""
+        self._vinyl.set_cover(path)
+
+    def pulse_at(self, sec: float) -> float:
+        """Golpe del bombo (0..1) en ese segundo de la pista que está cargada (0 si aún no se ha medido)."""
+        pk = self._pulse_cache.get(self._pulse_key())
+        if pk is None or len(pk) < 2:
+            return 0.0
+        x = float(sec) * self._vu_fps
+        i = int(x)
+        if i < 0 or i + 1 >= len(pk):
+            return 0.0
+        f = x - i
+        return float(pk[i]) * (1.0 - f) + float(pk[i + 1]) * f
+
+    def _pulse_key(self) -> str:
+        p = self._current_path
+        src = self._source_path
+        if p and src and Path(p).name.startswith("fx_monitor_"):
+            return str(Path(src).resolve())
+        return p
 
     def _switch_to_source(self, autoplay: bool = False):
         if not self._source_path:
@@ -763,8 +853,8 @@ class PlayerWidget(QWidget):
     # ── Callbacks de eventos ──────────────────────────────────────────────────
 
     def _on_position(self, ms: int):
-        if self._seeking:
-            return
+        if self._seeking or (ms == 0 and getattr(self, "_pending_seek", None) is not None):
+            return                                  # (al cambiar de pista: el salto pendiente llega enseguida)
         if self._dur_ms <= 0 and self._player.duration() > 0:
             self._dur_ms = self._player.duration()
             self._ready  = True
@@ -798,11 +888,15 @@ class PlayerWidget(QWidget):
     def _on_state(self, state):
         if state == QMediaPlayer.PlaybackState.PlayingState:
             self._btn_play.setText("⏸")
+            self._vinyl.set_playing(True)
+            self.playing_changed.emit(True)
             tag = "Pista original" if self.is_playing_source() else "Previa"
             self._set_status(f"▶ Reproduciendo ({tag})", _GREEN)
             self._vu_timer.start()
         else:
             self._btn_play.setText("▶")
+            self._vinyl.set_playing(False)
+            self.playing_changed.emit(False)
             if state == QMediaPlayer.PlaybackState.PausedState:
                 self._set_status("⏸ Pausado", _TEXT_DIM)
             elif self._ready:
@@ -864,11 +958,29 @@ class PlayerWidget(QWidget):
         self._vu_peaks_L, self._vu_peaks_R = peaks if peaks else (None, None)
 
     def _compute_vu_profile(self, path: str):
+        """(picos izquierda, picos derecha), 50 por segundo. v7.2: se lee a trozos (un tema de 40 minutos ocupaba casi
+        1 GB de memoria de golpe) y de paso se mide el golpe del bombo para el latido de la onda."""
         try:
             import soundfile as sf
             try:
-                data, sr = sf.read(path, dtype="float32", always_2d=True)     # rápido y sin resamplear
-                y = data.T
+                pl, pr, low = [], [], []
+                with sf.SoundFile(path) as f:
+                    hop = max(1, int(f.samplerate / self._vu_fps))
+                    sub = max(1, hop // 8)                              # medias cortas ≈ solo graves (~200 Hz)
+                    for block in f.blocks(blocksize=hop * 1000, dtype="float32", always_2d=True):
+                        n = len(block) // hop
+                        if n <= 0:
+                            break
+                        b = block[:n * hop]
+                        right = b[:, 1] if b.shape[1] > 1 else b[:, 0]
+                        pl.append(np.max(np.abs(b[:, 0].reshape(n, hop)), axis=1))
+                        pr.append(np.max(np.abs(right.reshape(n, hop)), axis=1))
+                        mono = (b[:, 0] + right).reshape(n, hop)[:, :sub * (hop // sub)]
+                        low.append(np.abs(mono.reshape(n, hop // sub, sub).mean(axis=2)).max(axis=1))
+                if not pl:
+                    return None
+                self._store_pulse(path, np.concatenate(low))
+                return np.concatenate(pl), np.concatenate(pr)
             except Exception:
                 from src.engine.audio_io import load_audio_file
                 y, sr = load_audio_file(path, sr=22050, mono=False, dtype=np.float32)
@@ -882,9 +994,22 @@ class PlayerWidget(QWidget):
                 return None
             y_l = y[0, :n_frames * hop].reshape(n_frames, hop)
             y_r = y[1, :n_frames * hop].reshape(n_frames, hop)
+            sub = max(1, hop // 8)
+            mono = (y_l + y_r)[:, :sub * (hop // sub)]
+            self._store_pulse(path, np.abs(mono.reshape(n_frames, hop // sub, sub).mean(axis=2)).max(axis=1))
             return np.max(np.abs(y_l), axis=1), np.max(np.abs(y_r), axis=1)
         except Exception:
             return None
+
+    def _store_pulse(self, path: str, low: np.ndarray) -> None:
+        """Convierte la energía de graves en golpes 0..1: lo que sobresale de su alrededor, con subida seca y caída suave."""
+        try:
+            pulse = kick_pulse(low)
+            self._pulse_cache[path] = pulse
+            while len(self._pulse_cache) > 6:
+                self._pulse_cache.pop(next(iter(self._pulse_cache)))
+        except Exception:
+            pass
 
     def _on_media_status(self, status):
         MS = QMediaPlayer.MediaStatus

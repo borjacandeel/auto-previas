@@ -8,6 +8,7 @@ automáticamente en segundo plano con exportación multi-formato y vídeo social
 from __future__ import annotations
 
 import os
+import random
 import traceback
 from pathlib import Path
 from typing import List, Optional
@@ -34,10 +35,10 @@ from src import i18n
 from src.i18n import tr
 from src.analysis.bpm import detect_beat_grid, SR_ANALYSIS
 from src.analysis.key import detect_musical_key
-from src.analysis.segments import build_preview_plan
 from src.analysis.structure import analyze_structure
 from src.config import get_output_dir, load as load_cfg
 from src.engine.audio_io import load_audio_file
+from src.engine.duration import build_plan
 from src.engine.export import build_preview_audio, export_files, output_paths
 
 # Paleta de color coherente con AutoPrevias
@@ -108,7 +109,8 @@ class BatchWorker(QThread):
                 # 3. Estructura y plan
                 self.file_progress.emit(idx, 55, "Estructurando previa…")
                 structure = analyze_structure(y, sr, grid)
-                plan = build_preview_plan(structure)
+                seed = random.randint(0, 99999)
+                plan = build_plan(structure, 120, self.cfg, bpm=bpm_val, seed=seed)       # 2 minutos de verdad
 
                 # 4. Síntesis y efectos
                 self.file_progress.emit(idx, 75, "Procesando audio y efectos…")
@@ -117,6 +119,7 @@ class BatchWorker(QThread):
                     plan=plan,
                     beat_grid=grid,
                     cfg=self.cfg,
+                    seed=seed,
                 )
 
                 # 5. Exportar formatos

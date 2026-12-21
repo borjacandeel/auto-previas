@@ -385,6 +385,9 @@ if R._card_export_success.isVisible():
     sr = rect_of(R._card_export_success, w)
     save(crop(im, sr, d, 6), "z_exito")
     annotate(im, [(sr, 1), (rect_of(R._btn_succ_open, w), 2), (rect_of(R._btn_succ_new, w), 3)], d, "08_generada_anot")
+elif R._banner_ready.isVisible():                      # v5.2: al terminar se vuelve al paso ② con el aviso «previa lista»
+    annotate(im, [(rect_of(R._banner_ready, w), 1), (rect_of(R._btn_ready_folder, w), 2), (rect_of(R._btn_ready_back, w), 3)],
+             d, "08_generada_anot")
 else:
     print("AVISO: no apareció la tarjeta de éxito")
 meta["generated"] = [p.name for p in (HOME / "Music" / "Previas").glob("*")]

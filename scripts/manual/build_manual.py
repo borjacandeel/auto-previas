@@ -284,7 +284,7 @@ def s_interfaz(ed: str, plus: bool, im: dict) -> str:
         l2 = [("Forma de onda", "tu track con las secciones coloreadas, los cortes y los efectos que arrastres."),
               ("Reproductor", "escucha la pista original o la previa generada (A/B)."),
               ("Datos del tema", "duración, BPM (doble clic para corregirlo), tonalidad y drops."),
-              ("¿Cuánto debe durar?", "60 s o 2 min."),
+              ("¿Cuánto debe durar?", "60 s o 2 min, con la duración real de tu previa y el botón «Ajustar»."),
               ("Cómo suena el principio y el final", "interruptores para el arranque y el frenazo de vinilo, y la <b>Variación de BPM</b> en un clic."),
               ("Retocar con más detalle", "cortes exactos, orden, variación de BPM, estructura, presets y los segundos del vinilo."),
               ("Siguiente: elegir formatos", "pasa al paso ③ Exportar.")]
@@ -299,7 +299,7 @@ def s_interfaz(ed: str, plus: bool, im: dict) -> str:
         l2 = [("Forma de onda", "tu track con las secciones coloreadas, los cortes y los efectos que arrastres."),
               ("Reproductor", "escucha la pista original o la previa generada (A/B)."),
               ("Datos del tema", "duración, BPM (doble clic para corregirlo), tonalidad y drops."),
-              ("¿Cuánto debe durar?", "60 s o 2 min."),
+              ("¿Cuánto debe durar?", "60 s o 2 min, con la duración real de tu previa y el botón «Ajustar»."),
               ("Retocar con más detalle", "ordena y mueve los cortes y elige dónde empieza la previa."),
               ("Siguiente: elegir formatos", "pasa al paso ③ Exportar.")]
         l3 = [("MP3 320k", "formato ligero con metadatos."),
@@ -332,8 +332,7 @@ def s_primera(ed: str, plus: bool, im: dict) -> str:
 <section><h1>5. Tu primera previa, paso a paso</h1>
 {steps(["<b>Carga el track.</b> Arrástralo a la ventana o pulsa <b>Elegir archivo…</b> y elígelo.",
         "<b>Espera al análisis.</b> AutoPrevias detecta BPM, tonalidad, drops y secciones. Verás una barra de progreso; suele tardar unos segundos.",
-        "<b>Elige para qué es.</b> Pulsa un destino (<b>Redes sociales</b>, <b>Radio</b>, <b>Sellos</b>, <b>DJ y club</b>…) o <b>Saltar este paso</b>.",
-        "<b>Revisa tu previa (paso ②).</b> En la forma de onda aparecen coloreados los fragmentos que formarán la previa; arriba ves BPM, tonalidad, drops y la duración estimada. Si quieres otra duración, pulsa <b>15 s</b>, <b>30 s</b>, <b>60 s</b> o <b>2 min</b>; los cortes se recalculan al instante." + extra,
+        "<b>Revisa tu previa (paso ②).</b> En la forma de onda aparecen coloreados los fragmentos que formarán la previa; arriba ves BPM, tonalidad, drops y la duración estimada. Si quieres otra duración, pulsa <b>60 s</b> o <b>2 min</b>; los cortes se recalculan al instante." + extra,
         "<b>Escúchala (opcional).</b> Con el reproductor puedes oír la pista original y, tras generarla, la previa.",
         "<b>Pulsa «Siguiente: elegir formatos».</b> En el paso ③ marca lo que quieres crear (MP3, vídeo para redes…), revisa el nombre y la carpeta.",
         "<b>Pulsa GENERAR PREVIA.</b> AutoPrevias construye la previa y la exporta; al terminar te avisa con una tarjeta y una notificación.",
@@ -342,10 +341,10 @@ def s_primera(ed: str, plus: bool, im: dict) -> str:
 <p>Mientras se analiza el tema verás un anillo de progreso alrededor del logo, la onda de tu tema que se va «encendiendo», los cuatro pasos (<b>Audio → BPM y tono → Estructura → Previa</b>) y, en cuanto se conocen, el <b>BPM</b> y la <b>tonalidad</b>. El porcentaje es <b>real y avanza suave</b>: AutoPrevias aprende lo que tarda cada paso en tu ordenador. Al llegar al 100 % pasa sola a tu previa. Al terminar de <b>exportar</b>, una pequeña animación de «¡previa lista!» (un círculo con su ✓) te confirma que ya está.</p>
 </section>
 <section class="flow">
-{fig(im.get('08_generada_anot',''), 'Previa generada: la tarjeta de éxito indica los archivos creados y la carpeta')}
-{legend([("Tarjeta de éxito", "lista los archivos exportados y la carpeta donde se guardaron."),
+{fig(im.get('08_generada_anot',''), 'Previa generada: la ves y la oyes en la propia app')}
+{legend([("Aviso de previa lista", "indica el archivo que estás viendo y oyendo."),
          ("Abrir carpeta", "abre la carpeta de destino en el Finder / Explorador de archivos."),
-         ("Generar otra previa", "vuelve a la pantalla de inicio para cargar otro track.")])}
+         ("Volver a Exportar", "regresa al paso ③ por si quieres más formatos.")])}
 {tip("Al terminar, AutoPrevias te lleva solo al paso ② con un aviso verde: el reproductor cambia a la pestaña <b>Previa Generada</b> y la onda muestra la previa ya montada, para que la <b>veas y la oigas</b> sin buscarla (con «Volver a Exportar» regresas al paso ③). Con la pestaña <b>Pista Original</b> puedes volver a comparar (A/B).")}
 {tip("Al terminar, el sistema te muestra una <b>notificación con el logo de AutoPrevias</b>. Si la pulsas, se abre la carpeta donde se ha guardado la previa.")}
 </section>"""
@@ -360,7 +359,9 @@ def s_onda(ed: str, plus: bool, im: dict) -> str:
 <ul>
 <li>Las <b>líneas verdes</b> marcan el inicio de cada corte y las <b>rojas</b>, el final. <b>Arrástralas</b> para ajustar qué parte entra en la previa.</li>
 <li>La leyenda inferior indica el tipo de sección detectada: <b>Intro</b>, <b>Descanso</b>, <b>Subida</b>, <b>Drop</b> y <b>Outro</b>.</li>
-<li>Con los botones <b>−</b> / <b>+</b> y el indicador <b>100%</b> haces zoom a la onda.</li>
+<li><b>Zoom:</b> con los botones <b>−</b> / <b>+</b>, con {kbd('Ctrl/⌘')} y la rueda del ratón o pellizcando el trackpad; la onda se acerca justo donde tienes el ratón. El indicador <b>100%</b> vuelve a la vista completa.</li>
+<li>Al <b>pasar el ratón</b> por la onda ves el <b>minuto exacto</b> y la parte del tema (Intro, Subida, Drop…).</li>
+<li>Mientras suena el tema, la onda <b>late</b> con cada golpe de bombo.</li>
 <li>Haz clic en la onda para saltar a cualquier punto de la reproducción.</li>
 </ul>
 <h3>Nombres, orden y punto de inicio de los cortes</h3>
@@ -371,6 +372,7 @@ def s_onda(ed: str, plus: bool, im: dict) -> str:
 <li><b>▲ ▼</b> cambian el <b>orden</b> en que suenan en la previa (por ejemplo, que el drop suene primero). La primera columna indica el orden («1º · Corte 2»).</li>
 <li><b>«La previa empieza»</b>: <b>⏮ Al inicio del tema</b> lleva el primer corte al principio de la canción y <b>⏺ A mitad del tema</b> lo coloca a la mitad (siempre ajustado a un compás). Para cualquier otro punto, <b>arrastra el primer corte</b> sobre la forma de onda o cambia sus segundos en la tabla.</li>
 <li>El botón <b>✂ + Corte</b>, justo debajo de la onda, añade un corte nuevo de 16 s <b>con un clic</b>: lo pone donde está el cursor de reproducción (o en el primer hueco libre) y luego lo arrastras y estiras sobre la onda. También puedes <b>añadir</b> cortes desde el editor, <b>quitarlos</b> con ✕ y escuchar cada uno con ▶ (suena desde su inicio hasta su final). Los mismos botones <b>▶ ✕</b> están sobre cada corte en la propia onda. Siempre queda al menos un corte. Los presets rápidos (<i>Estándar AI</i>, <i>Solo Drops</i>, <i>Intro corta 15 s</i>) recolocan los cortes de golpe.</li>
+<li>Cada corte lleva su <b>etiqueta</b> con el orden, el nombre y lo que dura. En temas largos, si hay varios cortes juntos, las etiquetas se reparten en filas o se acortan para no pisarse.</li>
 </ul>
 {f"""<h3>Cómo empieza y cómo acaba la previa</h3>
 {fig(im.get('z_startend',''), 'Tarjeta «Cómo empieza y cómo acaba la previa»: arranque y final a tu elección')}
@@ -396,7 +398,9 @@ def s_onda(ed: str, plus: bool, im: dict) -> str:
 <h3>El reproductor</h3>
 {fig(im.get('z_player',''), 'Reproductor con pestañas Pista Original / Previa Generada')}
 <ul>
-<li>Pestañas <b>Pista Original</b> y <b>Previa Generada</b>: cambia entre ambas para comparar.</li>
+<li>El <b>vinilo</b> de la izquierda lleva la carátula del tema y <b>gira</b> mientras suena (púlsalo para reproducir o pausar).</li>
+<li>Pestañas <b>Pista Original</b> y <b>Previa Generada</b>: elige qué quieres escuchar.</li>
+<li><b>⇄ Comparar</b> (tecla {kbd('C')}): cuando ya has generado la previa, salta entre la previa y el original en el <b>mismo momento del tema</b> y sin parar la música, para oír la diferencia.</li>
 <li>Botones de retroceso, parada, reproducir/pausa, avance y repetición; vúmetro estéreo (L/R) y volumen.</li>
 <li>Barra de progreso: arrástrala o haz clic para moverte por el tema.</li>
 </ul>
@@ -409,6 +413,9 @@ def s_onda(ed: str, plus: bool, im: dict) -> str:
 <table><tr><th>Opción</th><th>Para qué sirve</th></tr>
 <tr><td><b>60 s · Para sellos y A&amp;R</b></td><td>Más recorrido del tema, ideal para sellos y A&amp;R.</td></tr>
 <tr><td><b>2 min · Club</b></td><td>Previa de dos minutos con intro, subida y drops.</td></tr></table>
+<p>Debajo de los botones, una <b>barra</b> te dice cuánto dura <b>de verdad</b> tu previa con los cortes que tienes ahora. La cuenta incluye la variación de BPM y el vinilo del principio y del final. Si te pasas (es fácil en temas
+muy largos: mover un poco un borde son muchos segundos), la barra se pone naranja y aparece el botón <b>Ajustar a 2 min</b> (o a 60 s), que acorta tus
+cortes hasta esa duración <b>sin cambiarlos de sitio ni de orden</b>.</p>
 <h3>Modo Estudio (para quien ya domina la app)</h3>
 <p>El asistente es lo más fácil para empezar. Si prefieres verlo todo a la vez, pulsa <b>Ctrl/⌘ + E</b> (o activa <b>⚙ → Abrir siempre en modo Estudio</b>): el asistente se
 sustituye por <b>una sola vista</b> con el reproductor arriba, la forma de onda con sus cortes y efectos en el centro y, abajo, los formatos, el nombre y <b>GENERAR</b>.</p>
@@ -566,7 +573,7 @@ def s_plus_firma(im: dict) -> str:
 <section><h1>10. Firma, carátula y presets propios</h1>
 <p><span class="badge plus">PLUS</span></p>
 <h3>Firma y carátula personalizadas</h3>
-{fig(im.get('z_firma',''), 'Tarjeta de firma y carátula')}
+{fig(im.get('z_firma_tarjeta',''), 'Tarjeta de firma y carátula')}
 <p>En el paso ③, la tarjeta <b>Firma y carátula</b> resume tu artista y tu portada; pulsa <b>✎ Editar</b> y se abre una ventana con todos los datos (la firma ya no se repite en el paso ③). Rellena <b>Artista / DJ</b>, <b>Sello</b>, <b>Álbum</b>, <b>Género</b> y <b>Comentario</b>: se incrustan como metadatos en tus previas. Pulsa o arrastra una
 imagen sobre la <b>carátula</b> para personalizarla (con <b>Restablecer portada</b> vuelves a la de Radical Records). Marca
 <b>«Guardar firma y carátula como predeterminada»</b> para que se carguen solas en la próxima sesión.</p>
@@ -605,16 +612,17 @@ def s_plus_lote(im: dict) -> str:
 {fig(im.get('13_recientes',''), 'Historial: previas generadas y pistas abiertas', 'mid')}
 <p>Dos pestañas:</p>
 <ul>
-<li><b>Previas generadas</b>: cada previa que has creado, con fecha, duración y si era modo promo. Con <b>Reabrir proyecto</b> se vuelve a cargar el track con <b>los mismos ajustes y la misma seed</b>, para repetir o retocar la previa.</li>
+<li><b>Previas generadas</b>: cada previa que has creado, con fecha, duración y si era modo promo. Con <b>Reabrir proyecto</b> se vuelve a cargar el track con <b>los mismos ajustes, los mismos cortes y la misma seed</b>, para repetir o retocar la previa.</li>
 <li><b>Pistas abiertas</b>: los últimos tracks que has cargado, para abrirlos otra vez con un clic.</li>
 </ul>
+<p>Cada fila lleva la <b>carátula</b> del archivo, para encontrar el tema de un vistazo.</p>
 </section>"""
 
 
 def s_basic_recientes(im: dict) -> str:
     return f"""
 <section><h1>8. Historial de pistas recientes</h1>
-<p>La opción <b>🕒 Recientes</b> del menú <b>🧰 Herramientas</b> abre la lista de los últimos tracks que has cargado, para volver a abrirlos con un clic sin buscarlos en el disco.</p>
+<p>La opción <b>🕒 Recientes</b> del menú <b>🧰 Herramientas</b> abre la lista de los últimos tracks que has cargado, para volver a abrirlos con un clic sin buscarlos en el disco. Cada fila lleva la <b>carátula</b> del archivo.</p>
 {fig(im.get('13_recientes',''), 'Pistas abiertas recientemente', 'mid')}
 </section>"""
 
@@ -648,7 +656,11 @@ def s_updates(ed: str, plus: bool, im: dict, n: int) -> str:
         "Sigue el instalador como la primera vez; tus ajustes y tu licencia se conservan.",
         "Si prefieres esperar, pulsa <b>Omitir esta versión</b> y no te volverá a avisar de esa."])}
 <h3>Apertura animada</h3>
-<p>Cada vez que abres AutoPrevias aparece durante poco más de un segundo una apertura animada (el logo de Radical Records, una onda de sonido, el nombre de la app y la etiqueta de tu edición) que se funde con la ventana principal. Si tienes prisa, <b>haz clic o pulsa cualquier tecla</b> para saltarla. Con el modo de rendimiento «Ahorro de recursos» o con «reducir movimiento» activado en tu sistema no se muestra. Todas las animaciones de la app van a 120 fotogramas por segundo como mínimo: el borde de la zona de soltar brilla al arrastrar un tema, los cortes se dibujan en la onda al cargarlo, la onda se estira al cambiar la duración, los efectos sueltan un destello al dejarlos en la onda, el cabezal deja una estela al sonar, la barra de generar lleva una onda dentro, los avisos entran con un pequeño rebote, los menús se despliegan suaves, la activación de la licencia se celebra con confeti y las filas de Recientes aparecen en cascada.</p>
+<p>Cada vez que abres AutoPrevias aparece durante poco más de un segundo una apertura animada (el logo de Radical Records, una onda de sonido, el nombre de la app y la etiqueta de tu edición) que se funde con la ventana principal. Si tienes prisa, <b>haz clic o pulsa cualquier tecla</b> para saltarla. Con el modo de rendimiento «Ahorro de recursos» o con «reducir movimiento» activado en tu sistema no se muestra. Todas las animaciones de la app van a 120 fotogramas por segundo como mínimo: el borde de la zona de soltar brilla al arrastrar un tema, los cortes se dibujan en la onda al cargarlo, la onda se estira al cambiar la duración, los efectos sueltan un destello al dejarlos en la onda, el cabezal deja una estela al sonar, la barra de generar lleva una onda dentro, los avisos entran con un pequeño rebote, los menús se despliegan suaves, la activación de la licencia se celebra con confeti, las filas de Recientes aparecen en cascada, los cortes crecen al añadirlos, se deshacen al quitarlos y se deslizan al cambiarlos de orden, y los botones se hunden un poco al pulsarlos.</p>
+<h3>Tu trabajo se guarda solo</h3>
+<p>Mientras trabajas, AutoPrevias guarda solo tus cortes, efectos, firma y ajustes. Si cierras la app, pulsa <b>Seguir con…</b> en la pantalla de inicio y todo vuelve como estaba, <b>sin analizar el tema otra vez</b>. Si la app o el ordenador se cierran de golpe, al volver a abrirla sale un aviso con el botón <b>Recuperar</b>. Todo se guarda en tu equipo; nada se envía a internet.</p>
+<h3>Progreso en el icono de la app</h3>
+<p>Mientras se analiza un tema o se genera una previa, el icono de AutoPrevias (en el Dock de Mac o en la barra de tareas de Windows) enseña el <b>porcentaje</b>, para que puedas seguir con otra cosa.</p>
 <h3>Aspecto de la app</h3>
 <p>Desde la versión 7, AutoPrevias usa la tipografía <b>Inter</b> en todos los textos e <b>iconos propios</b> en los botones (herramientas, carpeta, ayuda, reproductor, «+ Corte»…), que se ven igual en Windows y en Mac. Los pasos ② y ③ cambian <b>deslizándose</b> y la onda del tema lleva un <b>degradado carmesí</b>.</p>
 <h3>Recorrido de bienvenida (solo la primera vez)</h3>
@@ -666,7 +678,7 @@ def s_updates(ed: str, plus: bool, im: dict, n: int) -> str:
 <ul>
 <li>Muestra la <b>versión</b>, la <b>edición</b> y el <b>estado de la licencia</b>: fecha de última verificación y hasta cuándo es válida sin conexión.</li>
 <li><b>Buscar actualizaciones</b> lanza la comprobación al momento.</li>
-<li><b>Tema de la app</b>: elige entre <b>Carbón Neón</b> (el aspecto por defecto desde la versión 7: negro puro, bordes en rojo oscuro, esquinas redondeadas y sombras suaves), <b>Original</b> (el oscuro de antes, con acento carmesí), <b>One Dark</b> (gris pizarra con acento azul) y <b>Claro</b> (fondo blanco roto para trabajar con mucha luz). Al elegir uno, AutoPrevias ofrece <b>reiniciarse</b> para aplicarlo en toda la interfaz; vendrán más temas.</li>
+<li><b>Tema de la app</b>: elige entre <b>Carbón Neón</b> (el aspecto por defecto desde la versión 7: negro puro, bordes en rojo oscuro, esquinas redondeadas y sombras suaves), <b>Original</b> (el oscuro de antes, con acento carmesí), <b>One Dark</b> (gris pizarra con acento azul) y <b>Claro</b> (fondo blanco roto para trabajar con mucha luz). Al elegir uno y pulsar <b>Aplicar ahora</b>, la app se vuelve a abrir en un momento con un fundido y tu trabajo sigue donde estaba; vendrán más temas.</li>
 <li><b>Abrir siempre en modo Estudio</b> sustituye el asistente por la vista única del Estudio cada vez que cargas un tema.</li>
 <li><b>Rendimiento</b> elige cuántos recursos del equipo usa AutoPrevias al analizar y generar vídeo: <b>Automático</b> (recomendado; se adapta a tu equipo y deja un núcleo libre para que la app siga fluida), <b>Ahorro de recursos</b> (portátil con batería, equipo antiguo u otros programas abiertos) o <b>Máximo rendimiento</b> (todos los núcleos, para terminar antes). Debajo ves cuántos núcleos y cuánta memoria detecta la app.</li>
 <li>Si tu licencia es de 3 o 12 meses, ves <b>cuándo caduca y cuántos días quedan</b> y los botones <b>Renovar</b>.</li>
@@ -686,6 +698,8 @@ def s_atajos(n: int) -> str:
 <tr><td>{kbd('Inicio')} · {kbd('0')}</td><td>Volver al principio</td></tr>
 <tr><td>{kbd('Esc')}</td><td>Detener</td></tr>
 <tr><td>{kbd('M')}</td><td>Silenciar / activar sonido</td></tr>
+<tr><td>{kbd('C')}</td><td>Comparar la previa con el original en el mismo momento</td></tr>
+<tr><td>{kbd('Ctrl/⌘')} + rueda del ratón</td><td>Acercar o alejar la onda donde está el ratón</td></tr>
 <tr><td>{kbd('Supr')}</td><td>Borrar el efecto seleccionado en la onda</td></tr>
 <tr><td>{kbd('Ctrl/⌘')} + {kbd('O')}</td><td>Abrir un tema</td></tr>
 <tr><td>{kbd('Ctrl/⌘')} + {kbd('G')}</td><td>Generar la previa</td></tr>

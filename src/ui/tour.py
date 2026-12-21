@@ -159,8 +159,12 @@ def build_steps(win) -> list:
          "Básica genera MP3 y vídeo animado con marca de agua. Las funciones de Plus aparecerán marcadas con un candado."),
         lambda: win._edition_badge)
     add("estado", "Barra de estado",
-        "Abajo ves siempre qué está pasando: análisis, progreso de la exportación y el resultado (BPM, tonalidad y drops).",
+        "Abajo ves siempre qué está pasando: análisis, progreso de la exportación y el resultado (BPM, tonalidad y drops). "
+        "El porcentaje también sale en el icono de la app, por si estás en otra ventana.",
         lambda: [win._progress_label, win._progress_bar])
+    add("autoguardado", "Tu trabajo se guarda solo",
+        "Cortes, efectos, firma y ajustes se guardan solos mientras trabajas. Si cierras la app (o se va la luz), pulsa "
+        "«Seguir con…» en la pantalla de inicio y todo vuelve como estaba, sin analizar el tema otra vez.", None)
     add("demo", "Vamos a verlo en acción",
         "Voy a cargar una pista de ejemplo (sintética, no se guarda nada) para enseñarte el panel de resultados real. "
         "Pulsa «Siguiente»: el análisis tarda unos segundos.", None, demo_trigger=True)
@@ -173,7 +177,8 @@ def build_steps(win) -> list:
         lambda: R._stepper, page=2)
     add("onda", "La forma de onda",
         "Aquí ves la estructura del tema: intro, subida, drop, descanso… AutoPrevias la detecta sola. "
-        "Haz clic para escuchar desde ese punto y arrastra los marcadores para retocar dónde se corta.",
+        "Haz clic para escuchar desde ese punto y arrastra los marcadores para retocar dónde se corta. "
+        "Al pasar el ratón ves el minuto exacto; acerca con − y +, con Ctrl/⌘ y la rueda o pellizcando el trackpad.",
         (lambda: wave_frame.parentWidget()) if wave_frame is not None else None, page=2)
     add("corte_rapido", "✂ + Corte (un clic)",
         "Añade un corte nuevo al instante, donde está el cursor de reproducción (o en el primer hueco libre). "
@@ -182,7 +187,8 @@ def build_steps(win) -> list:
     player = getattr(R, "_player", None)
     if player is not None:
         add("reproductor", "Reproductor",
-            "Escucha la pista original y la previa generada, y cambia de una a otra al instante. "
+            "Escucha la pista original y la previa generada. Con «⇄ Comparar» (tecla C) saltas de una a otra en el mismo momento "
+            "del tema, sin parar la música. La carátula gira como un vinilo mientras suena. "
             "Barra espaciadora = reproducir/pausar · flechas = saltar 5 s · Esc = detener.",
             lambda: player.parentWidget(), page=2)
     add("tarjetas", "Lo que AutoPrevias ha medido",
@@ -191,7 +197,8 @@ def build_steps(win) -> list:
         lambda: R._chips_row, page=2)
     add("duracion", "Duración de la previa",
         "Elige 60 s (extendida) o 120 s (club). Los cortes se recalculan al instante "
-        "y siempre caen en compás.", lambda: [R._btn_p60, R._btn_p120], page=2,
+        "y siempre caen en compás. Debajo ves lo que dura de verdad con tus cambios; si te pasas, «Ajustar» encoge tus cortes "
+        "sin moverlos de sitio.", lambda: [R._btn_p60, R._btn_p120], page=2,
         example="Para mandar al promotor, 120 s; para un avance más corto, 60 s.")
     if plus:
         add("presets", "Mis presets (Plus)",

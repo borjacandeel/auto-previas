@@ -161,6 +161,7 @@ def translate_widget(w) -> None:
 
     if w.property("i18n_skip"):                   # texto ya calculado con tr(): no tocar
         return
+    text_done = False
     tpl = w.__dict__.get("_i18n_tpl", {}).get("text")
     if tpl is not None:
         key, kw, last = tpl
@@ -169,10 +170,13 @@ def translate_widget(w) -> None:
             if new_text != last:
                 w.setText(new_text)
                 w.__dict__["_i18n_tpl"]["text"] = (key, kw, new_text)
-            return
-        w.__dict__["_i18n_tpl"].pop("text", None)           # lo cambió otro código: texto normal
+            text_done = True                               # el texto ya está; queda la ayuda del ratón (tooltip)
+        else:
+            w.__dict__["_i18n_tpl"].pop("text", None)       # lo cambió otro código: texto normal
     store = w.__dict__.setdefault("_i18n_store", {})
-    if isinstance(w, QLabel) and not w.pixmap():
+    if text_done:
+        pass
+    elif isinstance(w, QLabel) and not w.pixmap():
         _retranslate(store, "text", w.text(), w.setText)
     elif isinstance(w, QAbstractButton):
         _retranslate(store, "text", w.text(), w.setText)
