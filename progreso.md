@@ -2560,3 +2560,5 @@ Las 10:
 Selftest: nuevo bloque «✓ v7.1: motion graphics …» que crea cada capa, la pinta en t 0/0,2/0,5 y la cierra. Coste medido ~0,6 ms/fotograma por capa.
 
 Pruebas: `tests/test_v71_motion.py` (12) → suite completa **564 passed, 1 skipped**; selftests plus/basic/demo (modo compilado) OK. Manual: párrafo de animaciones ampliado. Capturas de las animaciones entregadas al usuario.
+
+**Publicada:** run 118, Release v7.1.0 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS, 2 PDF). El Mac Plus se canceló una vez por falta de Macs en GitHub y pasó al relanzarlo con `rerun-failed-jobs`.
