@@ -2520,3 +2520,5 @@ Pedidos del usuario: «esta animación no me acaba… la quiero con motion y rea
 10. Barra inferior 28 px (antes 40) y barra de progreso 12 px.
 
 Pruebas: `tests/test_v7_look.py` (10 pruebas; incluye que las 4 tarjetas de tema en ⚙ no se monten: ahora van en rejilla de 2 columnas) + ajustes en test_themes/test_shell_v5/test_v310_features → **549 passed, 1 skipped**. Selftest plus/basic/demo OK (nueva línea «v7: …»). Manuales: capturas con Carbón Neón (`capture.py` instala el tema por defecto; `CAPTURE_THEME` para otro), Basic 27 págs., Plus 40 págs., v7.0.0, sin GitHub. Vídeo de muestra (análisis + «lista», 120 fps) entregado al usuario.
+
+**Publicada:** run 116 (~59 min), Release v7.0.0 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS y 2 PDF). El run 115 se canceló antes de publicar para arreglar las tarjetas de tema montadas en ⚙.
