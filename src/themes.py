@@ -199,6 +199,7 @@ def _transform_css_cached(css: str, key: str) -> str:
             txt = f"{nv:.1f}".rstrip("0").rstrip(".")
             return f"{m.group(1)}{txt}px"
         css = _RADIUS.sub(radrep, css)
+        css = clamp_block_radii(css)
     if "#" not in css and "rgb" not in css:
         return css
 
@@ -220,6 +221,116 @@ def _transform_css_cached(css: str, key: str) -> str:
     return _RGBA.sub(rgbrep, _HEX.sub(hexrep, css))
 
 
+# ── radios que no se pasen de la mitad del lado ────────────────────────────────────────────────────────
+# Qt dibuja las esquinas CUADRADAS si un border-radius supera la mitad del alto (o del ancho) de lo que pinta.
+# Al agrandar los radios (Carbón Neón ×1,6) un botón «píldora» (alto 32, radio 16 → 25,6) salía cuadrado.
+# Dos defensas: 1) dentro de cada regla que declara width/height se limita el radio a la mitad;
+# 2) en cada widget con hoja propia, al cambiar de tamaño, se limita a la mitad de su lado menor (RadiusGuard).
+_BLOCK = re.compile(r"\{([^{}]*)\}")
+_SIZE_DECL = re.compile(r"(?<![-\w])(?:max-)?(width|height)\s*:\s*([\d.]+)px")
+_RULE = re.compile(r"([^{}]*)\{([^{}]*)\}")
+
+
+def _fmt_px(v: float) -> str:
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def _clamp_decls(body: str, limit: float) -> str:
+    def rep(m):
+        v = float(m.group(2))
+        return f"{m.group(1)}{_fmt_px(limit)}px" if v > limit else m.group(0)
+    return _RADIUS.sub(rep, body)
+
+
+def clamp_block_radii(css: str) -> str:
+    """En cada regla con ancho/alto declarados en px, el radio no pasa de la mitad del menor."""
+    if "radius" not in css:
+        return css
+
+    def fix(body: str) -> str:
+        sizes = [float(v) for _k, v in _SIZE_DECL.findall(body)]
+        sizes = [s for s in sizes if s > 0]
+        return _clamp_decls(body, min(sizes) / 2.0) if sizes and "radius" in body else body
+
+    if "{" not in css:
+        return fix(css)
+    return _BLOCK.sub(lambda m: "{" + fix(m.group(1)) + "}", css)
+
+
+_FILL_SUBCONTROLS = ("::chunk", "::groove")      # sub-controles que ocupan todo el alto (o ancho) del widget
+
+
+def _selector_targets(widget, selector: str) -> bool:
+    """¿La regla se aplica al propio widget (o a un sub-controle que lo llena), no a sus hijos?"""
+    for sel in selector.split(","):
+        s = sel.strip()
+        if not s:
+            return True
+        if " " in s or ">" in s:
+            continue
+        if "::" in s:
+            if not any(sc in s for sc in _FILL_SUBCONTROLS):
+                continue
+            s = s.split("::", 1)[0]
+        m = re.match(r"^([A-Za-z_]\w*)?(?:#([\w-]+))?", s)
+        typ, name = (m.group(1), m.group(2)) if m else (None, None)
+        if typ and not widget.inherits(typ):
+            continue
+        if name and name != widget.objectName():
+            continue
+        return True
+    return False
+
+
+def clamp_for_widget(widget, css: str, w: int, h: int) -> str:
+    """Hoja del widget con los radios que le afectan limitados a la mitad de su lado menor."""
+    if "radius" not in css or w <= 0 or h <= 0:
+        return css
+    limit = min(w, h) // 2
+    if "{" not in css:
+        return _clamp_decls(css, limit)
+
+    def rule(m):
+        sel, body = m.group(1), m.group(2)
+        if not _selector_targets(widget, sel):
+            return m.group(0)
+        lim = max(1, (min(w, h) - 2) // 2) if "::" in sel else limit      # el sub-control va dentro del borde
+        return sel + "{" + _clamp_decls(body, lim) + "}"
+    return _RULE.sub(rule, css)
+
+
+_radius_guard = None
+
+
+def _guard():
+    global _radius_guard
+    if _radius_guard is None:
+        from PySide6.QtCore import QEvent, QObject
+
+        class RadiusGuard(QObject):
+            def eventFilter(self, obj, ev):
+                if ev.type() == QEvent.Resize:
+                    try:
+                        apply_radius_guard(obj)
+                    except Exception:
+                        pass
+                return False
+
+        _radius_guard = RadiusGuard()
+    return _radius_guard
+
+
+def apply_radius_guard(widget) -> None:
+    full = widget.property("_ap_css")
+    if not isinstance(full, str) or not full:
+        return
+    size = widget.size()
+    new = clamp_for_widget(widget, full, size.width(), size.height())
+    if widget.property("_ap_css_applied") != new:
+        widget.setProperty("_ap_css_applied", new)
+        _originals["QWidget.setStyleSheet"](widget, new)
+
+
 # ── instalación (parches de Qt) ──────────────────────────────────────────────────────────────────────
 def install(key: Optional[str]) -> str:
     """Activa el tema `key` para TODA la interfaz creada a partir de ahora. Debe llamarse antes de importar `src.ui`."""
@@ -228,7 +339,7 @@ def install(key: Optional[str]) -> str:
     _current = th.key
     if th.key == BASE_THEME or _installed:
         return _current
-    from PySide6 import QtGui, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
     try:
         import pyqtgraph  # noqa: F401  (se importa ANTES del parche: hereda de QColor al cargarse, y eso no admite el sustituto)
     except Exception:
@@ -275,7 +386,23 @@ def install(key: Optional[str]) -> str:
     orig_qwidget_ss = _originals.setdefault("QWidget.setStyleSheet", QtWidgets.QWidget.setStyleSheet)
 
     def widget_set_stylesheet(self, css):
-        return orig_qwidget_ss(self, transform_css(css) if isinstance(css, str) else css)
+        if not isinstance(css, str):
+            return orig_qwidget_ss(self, css)
+        full = transform_css(css)
+        if "radius" in full and th.radius_scale > 1.0:
+            # radios agrandados: que nunca pasen de la mitad del lado (si no, Qt pinta esquinas cuadradas)
+            if self.property("_ap_css") is None:
+                self.installEventFilter(_guard())
+            self.setProperty("_ap_css", full)
+            self.setProperty("_ap_css_applied", None)
+            size = self.size()
+            if self.testAttribute(QtCore.Qt.WA_Resized) or self.isVisible():
+                full = clamp_for_widget(self, full, size.width(), size.height())
+                self.setProperty("_ap_css_applied", full)
+            return orig_qwidget_ss(self, full)
+        if self.property("_ap_css") is not None:
+            self.setProperty("_ap_css", "")
+        return orig_qwidget_ss(self, full)
 
     QtWidgets.QWidget.setStyleSheet = widget_set_stylesheet
 

@@ -333,11 +333,14 @@ class PlayerWidget(QWidget):
 
         # Tiempo actual / total — LED digital rojo estilo sintetizador
         self._lbl_time = QLabel("0:00 / 0:00")
-        self._lbl_time.setFixedWidth(86)
+        self._lbl_time.setAlignment(Qt.AlignCenter)
         self._lbl_time.setStyleSheet(
             "color: #ff203a; font-size: 11px; font-weight: 800; font-family: 'Menlo', 'Consolas', monospace;"
-            "background: #190507; border: 1px solid #ff203a44; border-radius: 4px; padding: 1px 4px;"
+            "background: #190507; border: 1px solid #ff203a44; border-radius: 8px; padding: 2px 8px;"
         )
+        # v7.1.1: ancho medido con la fuente real (en Mac «40:18» se cortaba con el ancho fijo de antes)
+        self._lbl_time.ensurePolished()
+        self._lbl_time.setFixedWidth(self._lbl_time.fontMetrics().horizontalAdvance("00:00 / 00:00") + 24)
         ctrl_row.addWidget(self._lbl_time)
 
         # Medidor estéreo VU estilo hardware rack

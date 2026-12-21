@@ -23,7 +23,7 @@ class SavePresetDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Guardar preset")
         self.setModal(True)
-        self.setMinimumWidth(400)
+        self.setMinimumWidth(560)
         self.setStyleSheet(DIALOG_QSS)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 16)

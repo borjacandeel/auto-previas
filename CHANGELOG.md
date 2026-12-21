@@ -3,6 +3,13 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [7.1.1] - 2026-12-21
+
+### Corregido
+- **Botones con esquinas cuadradas:** los pasos «Tu tema · Tu previa · Exportar», el botón «+ Corte», los formatos de vídeo (9:16, 1:1, 16:9), la etiqueta de cortes activos, el tirador de «Intensidad» y la barra de progreso salían con las esquinas en pico. Ahora todos son redondeados, como el resto del aspecto Carbón Neón, en cualquier tamaño de ventana.
+- **Reloj del reproductor:** en Mac se cortaba la duración (salía «40:1» en vez de «40:18»). Ahora cabe siempre.
+- La ventana «Guardar preset» es más ancha y ya no corta el texto de las casillas.
+
 ## [7.1.0] - 2026-12-21
 
 Más animaciones por toda la app, todas a 120 fps y sin restar velocidad.

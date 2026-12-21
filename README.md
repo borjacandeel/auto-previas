@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v7.1.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v7.1.1-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -341,7 +341,11 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v7.1.0] — 2026-12-21 (10 animaciones nuevas)
+#### 🟢 [v7.1.1] — 2026-12-21 (Esquinas redondeadas en todos los botones)
+- Pasos, «+ Corte», formatos de vídeo, tirador de intensidad y barra de progreso ya no salen con esquinas cuadradas.
+- El reloj del reproductor ya no corta la duración en Mac.
+
+#### [v7.1.0] — 2026-12-21 (10 animaciones nuevas)
 - Zona de soltar con haz de luz, cortes que se dibujan en la onda, onda que se estira al cambiar la duración y destello al soltar efectos.
 - Cabezal con estela, barra de generar con onda, avisos con rebote, menús suaves, confeti al activar la licencia y Recientes en cascada.
 

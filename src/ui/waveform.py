@@ -198,7 +198,7 @@ class WaveformWidget(QWidget):
         self._badge_mode.setStyleSheet("""
             color: #ff2542; font-size: 10px; font-weight: 800;
             background: #2a070c; border: 1px solid #ff203a66;
-            border-radius: 4px; padding: 2px 7px; letter-spacing: 0.5px;
+            border-radius: 9px; padding: 3px 10px; letter-spacing: 0.5px;
         """)
         top_bar.addWidget(self._badge_mode)
 
@@ -609,7 +609,7 @@ class WaveformWidget(QWidget):
                 color: #eceef2; font-size: 10px; font-weight: 700;
                 background: #181b22; border: 1px solid #2a2f3c;
                 border-left: 3px solid #ff1e38;
-                border-radius: 4px; padding: 2px 7px; letter-spacing: 0.5px;
+                border-radius: 9px; padding: 3px 10px; letter-spacing: 0.5px;
             """)
             if getattr(self, "_locked", False):          # AutoPrevias Demo: los cortes no se pueden mover
                 i18n.set_text(self._hint_lbl, "Los cortes los elige AutoPrevias")
@@ -621,7 +621,7 @@ class WaveformWidget(QWidget):
                 color: #ff3e55; font-size: 10px; font-weight: 700;
                 background: #25070a; border: 1px solid #ff1e3888;
                 border-left: 3px solid #ff1e38;
-                border-radius: 4px; padding: 2px 7px; letter-spacing: 0.5px;
+                border-radius: 9px; padding: 3px 10px; letter-spacing: 0.5px;
             """)
             i18n.set_text(self._hint_lbl, "Previa lista · Haz clic en la onda para saltar a cualquier punto")
 

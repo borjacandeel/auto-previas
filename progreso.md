@@ -2562,3 +2562,16 @@ Selftest: nuevo bloque «✓ v7.1: motion graphics …» que crea cada capa, la 
 Pruebas: `tests/test_v71_motion.py` (12) → suite completa **564 passed, 1 skipped**; selftests plus/basic/demo (modo compilado) OK. Manual: párrafo de animaciones ampliado. Capturas de las animaciones entregadas al usuario.
 
 **Publicada:** run 118, Release v7.1.0 con 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS, 2 PDF). El Mac Plus se canceló una vez por falta de Macs en GitHub y pasó al relanzarlo con `rerun-failed-jobs`.
+
+## Sesión 97 — v7.1.1: esquinas redondeadas en todos los botones (2026-12-21)
+
+**Queja del usuario (captura en Mac):** «arregla esos botones que no están redondeados». Causa: **Qt pinta las esquinas cuadradas si un `border-radius` supera la mitad del alto (o ancho)**. Carbón Neón multiplica los radios ×1,6, así que las «píldoras» (pasos 32 px con radio 16 → 25,6; «+ Corte» 40 px con 20 → 32; formatos 9:16/1:1/16:9 24 px con 12 → 19,2; etiqueta PLUS; trozo de la barra de progreso; tirador de Intensidad 12 px con 6 → 9,6) salían en pico.
+
+Arreglo en `src/themes.py`:
+- `clamp_block_radii`: en cada regla con `width`/`height` en px, el radio no pasa de la mitad del menor (tiradores de sliders).
+- **Guardián por widget** (`RadiusGuard`, `clamp_for_widget`, `apply_radius_guard`): el `setStyleSheet` parcheado guarda la hoja transformada en la propiedad `_ap_css` y un filtro de eventos, en cada `Resize`, aplica la hoja con los radios que afectan al propio widget (selector sin hijos; tipo con `inherits`, `#nombre`) limitados a `min(w,h)//2`; los sub-controles que lo llenan (`::chunk`, `::groove`) a `(min-2)//2`. Solo con temas de radio agrandado; la hoja limitada se aplica con el `setStyleSheet` original (sin bucles) y solo si cambia.
+- Reloj del reproductor: ancho medido con la fuente real (`fontMetrics` de «00:00 / 00:00» + 24) y radio 8; en Mac se cortaba «40:18».
+- Etiqueta «Pista Original · N Cortes Activos» más redondeada (radio 9).
+- Diálogos: `QComboBox QLineEdit` sin borde ni radio propio; «Guardar preset» con 560 px de ancho mínimo (cortaba las casillas).
+
+Auditoría automática (script en el scratchpad): recorre todos los widgets visibles de Inicio, ②, ③ y 12 diálogos y comprueba que ningún radio aplicable supera la mitad del lado → 0 casos (sin el guardián salían 19). Test `tests/test_radius_guard.py` (3). Suite completa **567 passed, 1 skipped**; selftests plus/basic/demo OK.

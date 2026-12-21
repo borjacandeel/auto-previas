@@ -22,6 +22,7 @@ DIALOG_QSS = f"""
         background: {BG3}; color: {TEXT}; border: 1px solid {BORDER};
         border-radius: 6px; padding: 5px 8px; font-size: 12px;
     }}
+    QComboBox QLineEdit {{ background: transparent; border: none; border-radius: 0px; padding: 0px; }}
     QComboBox QAbstractItemView {{
         background: {BG2}; color: {TEXT}; selection-background-color: {ACCENT};
         border: 1px solid {BORDER};
