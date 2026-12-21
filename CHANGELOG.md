@@ -3,6 +3,24 @@
 Todos los cambios notables de este proyecto se documentarán en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [7.1.0] - 2026-12-21
+
+Más animaciones por toda la app, todas a 120 fps y sin restar velocidad.
+
+### Añadido
+- **Zona de soltar que brilla:** al arrastrar un tema encima, un haz de luz recorre el borde de la tarjeta.
+- **Los cortes se dibujan en la onda:** al cargar un tema, cada corte se enciende uno tras otro, desde el centro hacia los lados.
+- **La onda se estira al cambiar la duración:** al elegir 1 min o 2 min, la onda se encoge o se alarga suavemente hasta su nuevo tamaño y los cortes se vuelven a dibujar.
+- **Destello al soltar un efecto:** al dejar Flanger o Filter Sweep en la onda sale una onda expansiva con chispas de su color.
+- **Cabezal con estela:** mientras suena la previa, el cabezal deja una estela de luz detrás.
+- **Barra de generar con onda:** mientras se genera la previa, la barra lleva dentro una onda de sonido en movimiento y un brillo que la recorre.
+- **Avisos con rebote:** los avisos entran deslizándose con un pequeño rebote, como un muelle.
+- **Menús suaves:** Herramientas, Ayuda y los demás menús se despliegan con un fundido y un leve deslizamiento.
+- **Celebración al activar la licencia:** una lluvia de confeti y el círculo de «¡listo!» antes de entrar en la app.
+- **Recientes en cascada:** al abrir Recientes, las filas aparecen una tras otra.
+
+Todas se apagan con el modo «Ahorro de recursos» o «reducir movimiento» del sistema.
+
 ## [7.0.1] - 2026-12-21
 
 ### Corregido

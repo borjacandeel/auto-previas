@@ -169,6 +169,29 @@ class HistoryDialog(QDialog):
         i18n.translate_tree(self)
 
     # ── Rellenado ─────────────────────────────────────────────────────────────
+    def showEvent(self, e):
+        super().showEvent(e)
+        if not getattr(self, "_cascade_done", False):            # v7.1: las filas entran en cascada (solo la 1.ª vez)
+            self._cascade_done = True
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(90, self, self._cascade)
+
+    def _cascade(self):
+        try:
+            from PySide6.QtCore import QRect
+            from src.ui import motion
+            vp = self._table.viewport()
+            rects = []
+            for r in range(self._table.rowCount()):
+                vr = self._table.visualRect(self._table.model().index(r, 0))
+                if vr.top() > vp.height():
+                    break
+                if vr.height() > 0:
+                    rects.append(QRect(0, vr.top(), vp.width(), vr.height()))
+            motion.cascade_rows(vp, rects)
+        except Exception:
+            pass
+
     def _fill_table(self):
         self._table.setRowCount(0)
         if not self._plus:

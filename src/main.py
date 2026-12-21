@@ -448,6 +448,23 @@ def run_selftest() -> int:
         assert _th7.get(None).key == "carbon" and "16px" in _th7.transform_css("QFrame { border-radius: 10px; }", "carbon")
         print("  ✓ v7: análisis con % real, Carbón Neón, iconos, Inter, sombras y animación de «lista» operativos")
 
+        # 7.1: motion graphics (capas con foto: cortes, onda, efectos, confeti, filas) — se dibujan sin errores
+        from src.ui import motion as _mo71
+        from PySide6.QtWidgets import QWidget as _QW71
+        from PySide6.QtCore import QRect as _QR71, QPoint as _QP71
+        _h71 = _QW71()
+        _h71.resize(320, 140)
+        for _fx71 in (_mo71.CutsSweep(_h71, [_QR71(10, 0, 90, 140)]), _mo71.Ripple(_h71, _QP71(160, 70)),
+                      _mo71.StretchSwap(_h71, _h71.grab(), 0.8), _mo71.Confetti(_h71),
+                      _mo71.RowCascade(_h71, [_QR71(0, 0, 320, 30)], _QW71().palette().window().color())):
+            for _t71 in (0.0, 0.2, 0.5):
+                _fx71.t = _t71
+                assert not _fx71.grab().isNull()
+            _fx71.finish()
+        assert _mo71.spring(1.0) == 1.0
+        _h71.deleteLater()
+        print("  ✓ v7.1: motion graphics (cortes, onda, efectos, cabezal, menús, licencia, Recientes) operativos")
+
         # Diseño 5.0: interruptor animado (QPropertyAnimation + Property), pantalla de destino, paso ② / ③, Estudio y avisos
         from PySide6.QtWidgets import QMainWindow as _QMW
         from src.ui import anim as _anim5

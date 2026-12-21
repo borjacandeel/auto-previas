@@ -169,9 +169,12 @@ class ToastHost(QObject):
         t.setGraphicsEffect(eff)
         end = t.pos()
 
-        def _f(v):
-            eff.setOpacity(min(1.0, v * 1.4))
-            t.move(end.x() + int((1 - v) * 60), end.y())
+        from src.ui.motion import spring
+
+        def _f(v):                                       # v7.1: entra con un muelle (se pasa un poco y rebota)
+            eff.setOpacity(min(1.0, v * 2.2))
+            k = spring(v)
+            t.move(end.x() + int(round((1 - k) * 90)), end.y() + int(round((1 - min(1.0, v * 1.6)) * 14)))
 
         def _done():
             try:
@@ -179,7 +182,7 @@ class ToastHost(QObject):
                 t.move(end)
             except RuntimeError:
                 pass
-        anim.animate_value(t, 0.0, 1.0, 320, _f, QEasingCurve.OutBack, _done, key="_in")
+        anim.animate_value(t, 0.0, 1.0, 620, _f, QEasingCurve.Linear, _done, key="_in")
 
     def _remove(self, t: Toast):
         def _gone():

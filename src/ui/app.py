@@ -30,7 +30,7 @@ import numpy as np
 
 from PySide6.QtCore import (
     Qt, QThread, Signal, QTimer, QPropertyAnimation,
-    QEasingCurve, QRect, QPoint, QRectF, QEvent,
+    QEasingCurve, QRect, QPoint, QPointF, QRectF, QEvent,
 )
 from PySide6.QtGui import (
     QColor, QDragEnterEvent, QDropEvent, QPalette, QFont,
@@ -564,8 +564,17 @@ class GlowFrame(QFrame):
         self._hovering   = False
 
     def set_glow(self, alpha: int, hovering: bool = False):
+        if hovering and not self._hovering:
+            self._drag_t0 = None                 # empieza la entrada de la luz
         self._glow_alpha = alpha
         self._hovering   = hovering
+        self.update()
+
+    def set_drag_phase(self, ms: int):
+        """v7.1: con un tema encima, una luz recorre el borde y el interior se ilumina (fase por tiempo)."""
+        if getattr(self, "_drag_t0", None) is None:
+            self._drag_t0 = ms
+        self._drag_ms = ms - self._drag_t0
         self.update()
 
     def paintEvent(self, event):
@@ -575,9 +584,34 @@ class GlowFrame(QFrame):
         r = self.rect().adjusted(1, 1, -1, -1)
 
         if self._hovering:
-            c = QColor(ACCENT)
-            c.setAlpha(200)
-            pen = QPen(c, 2, Qt.SolidLine)
+            ms = float(getattr(self, "_drag_ms", 0) or 0)
+            k = 1 - (1 - min(1.0, ms / 240.0)) ** 3            # entrada suave (out_cubic)
+            tint = QColor(ACCENT)
+            tint.setAlpha(int(26 * k))
+            p.setPen(Qt.NoPen)
+            p.setBrush(tint)
+            p.drawRoundedRect(r, 20, 20)
+            base = QColor(ACCENT)
+            base.setAlpha(int(110 + 60 * k))
+            p.setPen(QPen(base, 2, Qt.SolidLine))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r, 20, 20)
+            from PySide6.QtGui import QConicalGradient
+            ang = (ms * 0.30) % 360.0                           # una vuelta cada 1,2 s
+            g = QConicalGradient(QPointF(r.center()), -ang)
+            hot = QColor(255, 120, 136, int(255 * k))
+            clear = QColor(255, 30, 56, 0)
+            g.setColorAt(0.0, hot)
+            g.setColorAt(0.16, clear)
+            g.setColorAt(0.46, clear)
+            g.setColorAt(0.50, QColor(255, 150, 162, int(200 * k)))
+            g.setColorAt(0.66, clear)
+            g.setColorAt(0.96, clear)
+            g.setColorAt(1.0, hot)
+            p.setPen(QPen(QBrush(g), 4.5, Qt.SolidLine, Qt.RoundCap))
+            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 19, 19)
+            p.end()
+            return
         else:
             c = QColor(ACCENT)
             c.setAlpha(self._glow_alpha)
@@ -776,6 +810,9 @@ class DropZone(QWidget):
         self._pulse_start()
 
     def _tick(self, ms: int = 0):
+        if self._hovering:
+            self._card.set_drag_phase(ms)
+            return
         self._pulse_phase = (ms * 0.000454545) % (2 * math.pi)        # antes: +0,03 cada 66 ms
         t = (math.sin(self._pulse_phase) + 1) / 2
         alpha = int(30 + 90 * t)
@@ -2899,7 +2936,14 @@ class ResultPanel(QWidget):
         cfg["preview_min_sec"] = float(max(5, seconds - 2))
         cfg["preview_max_sec"] = float(seconds)
         new_plan = build_preview_plan(self._analysis, target_duration_sec=float(seconds), cfg=cfg)
+        old_pix, old_est = None, None
+        if HAS_WAVEFORM and _anim.enabled() and getattr(self, "_plan", None) is not None:
+            old_pix = self._waveform.grab_canvas()                  # v7.1: la onda se estira hacia la nueva duración
+            old_est = float(self._plan.estimated_duration_after_stretch or 0)
         self.update_after_regen(new_plan)
+        if old_pix is not None and old_est:
+            new_est = float(new_plan.estimated_duration_after_stretch or 0)
+            self._waveform.play_stretch(old_pix, (new_est / old_est) if new_est > 0 else 1.0)
         if seconds == 120:
             i18n.set_text(self._lbl_simple_desc, "Preset 120s (2 Min · Defecto) aplicado ({n} cortes calculados)",
                           n=len(new_plan.segments))
@@ -5287,40 +5331,67 @@ def _peak_cell(peak: float) -> QTableWidgetItem:
 # ── Progress Bar con glow ─────────────────────────────────────────────────────
 
 class GlowProgressBar(QProgressBar):
+    """Barra de progreso de la exportación. v7.1: mientras trabaja, una onda corre por la parte llena y un destello la
+    recorre (reloj de ≥120 fps, fase por tiempo)."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._glow_phase = 0.0
-        self._timer = QTimer(self)
-        self._timer.timeout.connect(self._tick)
         self._active = False
+        self._ms = 0
+        self._subscribed = False
 
     def set_active(self, v: bool):
-        self._active = v
-        if v:
-            self._timer.start(40)
-        else:
-            self._timer.stop()
-            self._glow_phase = 0.0
-            self.update()
-
-    def _tick(self):
-        self._glow_phase = (self._glow_phase + 0.06) % (2 * math.pi)
+        self._active = bool(v)
+        c = _anim._fc.clock()
+        if self._active and _anim.enabled() and c is not None and not self._subscribed:
+            self._subscribed = True
+            c.subscribe(self._tick, self)
+        elif not self._active and self._subscribed:
+            self._subscribed = False
+            if c is not None:
+                c.unsubscribe(self._tick)
         self.update()
+
+    def _tick(self, ms: int):
+        self._ms = ms
+        if self.value() > 0 and self.isVisible():
+            self.update()
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        if not self._active or self.value() == 0:
+        if not self._active or self.value() <= 0:
             return
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        t = (math.sin(self._glow_phase) + 1) / 2
-        alpha = int(30 + 60 * t)
-        filled_w = int(self.width() * self.value() / 100)
-        c = QColor(ACCENT)
-        c.setAlpha(alpha)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(c))
-        p.drawRoundedRect(0, 0, filled_w, self.height(), 3, 3)
+        w, h = self.width(), self.height()
+        filled = w * self.value() / max(1, self.maximum())
+        if filled < 2:
+            p.end()
+            return
+        clip = QPainterPath()
+        clip.addRoundedRect(QRectF(0, 0, filled, h), h / 2, h / 2)
+        p.setClipPath(clip)
+        t = self._ms / 1000.0
+        # onda que corre hacia la derecha
+        path = QPainterPath()
+        amp, lam = h * 0.22, 16.0
+        ph = t * 2 * math.pi * 1.4
+        path.moveTo(0, h / 2)
+        x = 0.0
+        while x <= filled + 2:
+            path.lineTo(x, h / 2 + amp * math.sin(x / lam * 2 * math.pi - ph))
+            x += 2.0
+        wc = QColor(255, 255, 255, 70)
+        p.setPen(QPen(wc, 1.4))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+        # destello que recorre la parte llena
+        span = filled + 120
+        bx = (t * 260.0) % span - 60
+        g = QLinearGradient(bx - 60, 0, bx + 60, 0)
+        g.setColorAt(0.0, QColor(255, 255, 255, 0))
+        g.setColorAt(0.5, QColor(255, 255, 255, 95))
+        g.setColorAt(1.0, QColor(255, 255, 255, 0))
+        p.fillRect(QRectF(bx - 60, 0, 120, h), g)
         p.end()
 
 
@@ -6821,6 +6892,8 @@ def launch(initial_file: str = ""):
     app.setStyle("Fusion")
     _anim.install_button_fx(app)           # brillo al pasar el ratón sobre los botones
     _anim.install_dialog_fx(app)           # las ventanas aparecen con fundido
+    from src.ui import motion as _motion
+    _motion.install_menu_fx(app)           # v7.1: los menús se despliegan con fundido y deslizamiento
 
     # v7: Inter (incluida en la app) en todo; si no se pudiera cargar, la del sistema
     from src.ui import fonts as _fonts

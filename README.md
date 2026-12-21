@@ -4,7 +4,7 @@
   # AutoPrevias
   ### Sistema Automatizado e Inteligente de Generación de Previas Musicales de Estudio
 
-  [![Release](https://img.shields.io/badge/Release-v7.0.1-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
+  [![Release](https://img.shields.io/badge/Release-v7.1.0-crimson.svg?style=for-the-badge&logo=github)](https://github.com/borjacandeel/auto-previas/releases/latest)
   [![Platform](https://img.shields.io/badge/Plataformas-macOS%20%7C%20Windows%20(x64%20%2B%20ARM64)-blue.svg?style=for-the-badge&logo=apple)](https://github.com/borjacandeel/auto-previas/releases)
   [![Python](https://img.shields.io/badge/Python-3.11-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Qt](https://img.shields.io/badge/GUI-PySide6%20%2F%20Qt%206-41CD52.svg?style=for-the-badge&logo=qt)](https://www.qt.io/)
@@ -154,6 +154,8 @@ Si Windows muestra la pantalla azul con el mensaje *"Windows protegió su PC"* d
 
 ## ✨ Características Principales
 
+- ✨ **Animaciones por toda la app (v7.1):**
+  Haz de luz al arrastrar un tema, cortes que se dibujan en la onda, onda que se estira al cambiar la duración, destello al soltar un efecto, cabezal con estela, barra de generar con onda, avisos con rebote, menús que se despliegan suaves, confeti al activar la licencia y Recientes en cascada. Todo a 120 fps y se apaga con «Ahorro de recursos».
 - 🖤 **Nuevo aspecto «Carbón Neón» (v7.0):**
   Negro puro, bordes en rojo oscuro, esquinas más redondeadas, sombras suaves bajo las tarjetas, tipografía **Inter** en toda la app, **iconos propios** en lugar de emojis, cabecera más limpia, barra inferior más fina y onda con **degradado carmesí**. Los pasos ② y ③ cambian deslizándose y, al terminar de exportar, una animación de **«¡previa lista!»**. Los temas Original, One Dark y Claro siguen en ⚙.
 - 📊 **Pantalla de análisis con porcentaje real (v7.0):**
@@ -273,7 +275,7 @@ Cada clave se puede usar en **un solo equipo a la vez**. Si ya está activa en u
 | Aviso de formato de imagen (9:16, 1:1, 16:9) con ejemplos | — | ✅ |
 | Ajuste de Rendimiento (Automático / Ahorro / Máximo) | ✅ | ✅ |
 | Recorrido de bienvenida interactivo (primera vez, omitible) | ✅ | ✅ (con las funciones de Plus) |
-| Apertura animada y animaciones a 120 fps | ✅ | ✅ |
+| Apertura animada y animaciones a 120 fps (cortes que se dibujan, estela del cabezal, confeti…) | ✅ | ✅ |
 | Cortes con nombre («Corte 1…»), orden con ▲ ▼ y punto de inicio (inicio / mitad / arrastrando) | ✅ | ✅ |
 | Arranque y FINAL de la previa a elegir: vinilo (de 0 al tempo / frenazo hasta parar) en N s o BPM originales | ❌ | ✅ |
 | 🖋 Firmar temas enteros (carátula + etiquetas, FLAC/WAV a máxima calidad, sin tocar el audio) | ❌ | ✅ |
@@ -339,7 +341,11 @@ AutoPrevias implementa rigurosamente el estándar internacional [Semantic Versio
 
 ---
 
-#### 🟢 [v7.0.1] — 2026-12-21 (Arreglos de la Demo y de colores)
+#### 🟢 [v7.1.0] — 2026-12-21 (10 animaciones nuevas)
+- Zona de soltar con haz de luz, cortes que se dibujan en la onda, onda que se estira al cambiar la duración y destello al soltar efectos.
+- Cabezal con estela, barra de generar con onda, avisos con rebote, menús suaves, confeti al activar la licencia y Recientes en cascada.
+
+#### [v7.0.1] — 2026-12-21 (Arreglos de la Demo y de colores)
 - AutoPrevias Demo sin paleta de efectos ni tarjeta de vídeo (no se podían usar) y con textos y calidad (MP3 128k) correctos.
 - Colores con transparencia corregidos (franja «DEMO GRATUITA»/«BÁSICA», reproductor, presets y listas).
 

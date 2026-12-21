@@ -261,9 +261,13 @@ class ActivationDialog(QDialog):
             plan = "Plus ✨" if edition == "plus" else "Basic"
             self._set_status(tr("✅ Licencia {plan} activada correctamente.", plan=plan), GREEN)
             self.activated.emit(edition)
-            # Cerrar el diálogo automáticamente tras 1 segundo
             from PySide6.QtCore import QTimer
-            QTimer.singleShot(1200, self.accept)
+            try:                                             # v7.1: celebración (✓ + confeti) antes de cerrar
+                from src.ui import motion
+                party = motion.celebrate(self) is not None
+            except Exception:
+                party = False
+            QTimer.singleShot(1700 if party else 1200, self, self.accept)
         else:
             self._set_status(f"❌ {tr(error)}", RED)
 

@@ -21,6 +21,7 @@ from typing import Optional
 import numpy as np
 
 from PySide6.QtCore import Qt, Signal, QThread, QTimer
+from PySide6.QtGui import QColor
 
 from src import i18n
 from src.i18n import tr
@@ -298,6 +299,15 @@ class WaveformWidget(QWidget):
         self._playhead_line.setZValue(20)
         self._plot.addItem(self._playhead_line)
 
+        # v7.1: estela del cabezal (degradado carmesí detrás de la línea mientras suena)
+        from PySide6.QtWidgets import QGraphicsRectItem
+        self._playhead_trail = QGraphicsRectItem()
+        self._playhead_trail.setPen(pg.mkPen(None))
+        self._playhead_trail.setZValue(18)
+        self._playhead_trail.setVisible(False)
+        self._plot.addItem(self._playhead_trail)
+        self._trail_last_t = None
+
         # Timer para el pulso del glow
         self._glow_timer = QTimer(self)
         self._glow_timer.setInterval(45)
@@ -443,6 +453,9 @@ class WaveformWidget(QWidget):
         import time as _t
         if _t.monotonic() - self._glow_last_move > 1.2 or not self.isVisible():
             self._glow_timer.stop()          # sin movimiento del cursor no se repinta la onda a 22 fps para nada
+            if getattr(self, "_playhead_trail", None) is not None:
+                self._playhead_trail.setVisible(False)    # parado: sin estela
+                self._trail_last_t = None
             return
         self._playhead_glow_alpha += self._playhead_glow_dir * 6
         if self._playhead_glow_alpha >= 160:
@@ -467,7 +480,36 @@ class WaveformWidget(QWidget):
             self._glow_timer.start()
         self._playhead_line.setValue(t)
         self._playhead_glow.setValue(t)
+        self._update_trail(t)
         self._update_current_section_badge(t)
+
+    def _update_trail(self, t: float):
+        """Estela: solo cuando el cabezal avanza como al sonar (no en saltos ni hacia atrás)."""
+        tr_item = getattr(self, "_playhead_trail", None)
+        if tr_item is None:
+            return
+        last, self._trail_last_t = self._trail_last_t, t
+        try:
+            from src.ui import anim as _a
+            on = _a.enabled()
+        except Exception:
+            on = False
+        if not on or last is None or not (0.0 < t - last < 1.0):
+            tr_item.setVisible(False)
+            return
+        vb = self._plot.getViewBox()
+        (x0, x1), (y0, y1) = vb.viewRange()
+        length = max(0.05, (x1 - x0) * 0.045)
+        a = max(0.0, t - length)
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QBrush, QLinearGradient
+        tr_item.setRect(QRectF(a, y0, t - a, y1 - y0))
+        g = QLinearGradient(a, 0, t, 0)
+        g.setColorAt(0.0, QColor(255, 30, 56, 0))
+        g.setColorAt(0.75, QColor(255, 30, 56, 34))
+        g.setColorAt(1.0, QColor(255, 84, 106, 90))
+        tr_item.setBrush(QBrush(g))
+        tr_item.setVisible(True)
 
     def get_boundary_times(self) -> list[float]:
         return list(self._boundary_times)
@@ -1139,7 +1181,77 @@ class WaveformWidget(QWidget):
         self._draw_fx_bands()
         self._update_fx_visibility()
         self.fx_changed.emit(self.fx_events())
+        self._fx_drop_ripple(kind, s + d / 2.0)
         return fid
+
+    def _fx_drop_ripple(self, kind: str, t: float):
+        """v7.1: onda expansiva con chispas del color del efecto donde cae."""
+        try:
+            from src.ui import motion
+            from src.ui.fx_lane import FX_COLORS
+            pt = self.time_to_viewport(t)
+            if pt is None:
+                return
+            motion.ripple(self._plot.viewport(), pt, tuple(FX_COLORS.get(kind, (255, 30, 56))), radius=64)
+        except Exception:
+            pass
+
+    # ── coordenadas y animaciones de la onda (v7.1) ─────────────────────────────────────────────────
+    def time_to_viewport(self, t: float, y_frac: float = 0.5):
+        """Punto (en píxeles del lienzo de la onda) del instante `t`, a la altura `y_frac` (0 arriba, 1 abajo)."""
+        if not HAS_PYQTGRAPH or not hasattr(self, "_plot"):
+            return None
+        from PySide6.QtCore import QPoint, QPointF
+        vb = self._plot.getViewBox()
+        sp = vb.mapViewToScene(QPointF(float(t), 0.0))
+        x = self._plot.mapFromScene(sp).x()
+        vr = self._plot.mapFromScene(vb.sceneBoundingRect()).boundingRect()
+        return QPoint(int(x), int(vr.top() + vr.height() * y_frac))
+
+    def cut_rects(self) -> list:
+        """Rectángulos (en píxeles del lienzo) de los cortes que se ven ahora."""
+        if not HAS_PYQTGRAPH or not hasattr(self, "_plot") or self._mode != "source" or self._duration <= 0:
+            return []
+        from PySide6.QtCore import QRect
+        vb = self._plot.getViewBox()
+        vr = self._plot.mapFromScene(vb.sceneBoundingRect()).boundingRect()
+        out = []
+        for seg in self._plan_segs:
+            a = self.time_to_viewport(max(0.0, float(seg.source_start)))
+            b = self.time_to_viewport(min(self._duration, float(seg.source_end)))
+            if a is None or b is None:
+                continue
+            r = QRect(min(a.x(), b.x()), vr.top(), abs(b.x() - a.x()), vr.height()).intersected(self._plot.viewport().rect())
+            if r.width() >= 3:
+                out.append(r)
+        return out
+
+    def play_cuts_sweep(self, delay: float = 0.0):
+        """Los cortes «se dibujan»: borde trazado + barrido de luz, uno tras otro."""
+        try:
+            from src.ui import motion
+            return motion.cuts_sweep(self._plot.viewport(), self.cut_rects(), delay)
+        except Exception:
+            return None
+
+    def grab_canvas(self):
+        """Foto del lienzo de la onda tal y como se ve (para las transiciones)."""
+        try:
+            if HAS_PYQTGRAPH and hasattr(self, "_plot") and self._plot.isVisible():
+                return self._plot.viewport().grab()
+        except Exception:
+            pass
+        return None
+
+    def play_stretch(self, old_pix, ratio: float):
+        """Al cambiar la duración: la onda vieja se estira/encoge y se funde en la nueva; después los cortes se dibujan."""
+        try:
+            from src.ui import motion
+            vp = self._plot.viewport()
+            motion.cuts_sweep(vp, self.cut_rects(), delay=0.30)
+            motion.stretch_swap(vp, old_pix, ratio)
+        except Exception:
+            pass
 
     def _fx_add_at_cursor(self, kind: str):
         t = float(self._playhead_line.value()) if hasattr(self, "_playhead_line") else 0.0
@@ -1325,6 +1437,8 @@ class WaveformWidget(QWidget):
             from src.ui import anim as _a
             if HAS_PYQTGRAPH and hasattr(self, "_plot") and self._plot.isVisible():
                 _a.wipe_reveal(self._plot.viewport(), self._plot.backgroundBrush().color(), ms=560)
+                if _a.enabled():
+                    QTimer.singleShot(600, self, lambda: self.play_cuts_sweep())     # v7.1: después, los cortes se dibujan
         except Exception:
             pass
 

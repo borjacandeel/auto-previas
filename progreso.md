@@ -2538,3 +2538,25 @@ Pruebas: `tests/test_v7_look.py` (10 pruebas; incluye que las 4 tarjetas de tema
 - **Colores con alfa:** en Qt «#rrggbbaa» se lee como «#aarrggbb», así que `{ACCENT}1a` y similares (16 sitios en app, player, presets_bar, dialog_style) salían de otro color (la franja «DEMO GRATUITA»/«BÁSICA» verdosa). Nuevo `themes.alpha(color, a255)` → `rgba()`. Test `tests/test_qss_alpha.py` prohíbe el patrón.
 - Pruebas: suite completa 551 passed, 2 skipped; selftests plus/basic/demo OK (modo compilado); PDF Basic 27 págs y Plus 40 págs, versión 7.0.1, 0 menciones a GitHub.
 - **Publicada:** run 117, 15 archivos (DMG 218 MB, Setup 157 MB, SHA256SUMS, 2 PDF). Vídeo n07 entregado sin voz (2160×3840, 120 fps, 38,7 s, 118 MB); pendiente la voz con ElevenLabs (y entonces recapturar la Demo: la franja DEMO y el nombre temporal del archivo salían con el aspecto anterior al arreglo).
+
+## Sesión 96 — v7.1.0: 10 animaciones nuevas por toda la app (2026-12-21)
+
+**Petición del usuario:** «¿dónde más podríamos meter animaciones?» → 10 propuestas → «ok me mola dale».
+
+**Nuevo `src/ui/motion.py`** (curvas `seg`, `out_cubic`, `out_quint`, `in_out_cubic`, `spring`) y base **`SnapFx`**: capa hija transparente al ratón que hace UNA foto de lo que tiene debajo (`host.grab`) y cada fotograma pinta foto + efecto, suscrita a `frameclock` con fase por tiempo; una instancia por tipo y anfitrión (`host._motion_fx_<Clase>`), se borra sola. **Regla aprendida:** la capa debe hacer `setVisible(False)` y tener `_under` antes de `host.grab()` (si no, se pinta a sí misma dentro de la foto → `AttributeError` en el selftest). Las fábricas devuelven `None` sin animaciones (`anim.enabled()`).
+
+Las 10:
+1. **Zona de soltar:** `GlowFrame.set_drag_phase(ms)` → tinte + borde base + haz de luz con `QConicalGradient` que gira (`ms*0.30` grados) mientras se arrastra encima.
+2. **Cortes que se dibujan:** `CutsSweep` (banda de luz + borde desde el centro, escalonado 0,11 s, 0,62 s cada uno); `WaveformWidget.play_cuts_sweep()` tras la cortina (`_reveal_wave`, +600 ms); `cut_rects()`/`time_to_viewport()`.
+3. **Onda que se estira:** `_apply_duration_preset` toma la foto del lienzo y la duración estimada antes y después → `waveform.play_stretch(old_pix, ratio)` (`StretchSwap` 0,42 s, ratio 0,7-1,4) + barrido de cortes.
+4. **Destello al soltar efecto:** `_add_fx` → `_fx_drop_ripple` (`Ripple` 0,75 s con chispas del color de `FX_COLORS`).
+5. **Estela del cabezal:** `QGraphicsRectItem` `_playhead_trail` (z 18, degradado) que solo se ve si el cabezal avanza entre 0 y 1 s (no en saltos ni hacia atrás) y con animaciones activas.
+6. **Barra de generar:** `GlowProgressBar` suscrita a `frameclock` mientras está activa: onda senoidal blanca + brillo que la recorre, recortado al relleno.
+7. **Avisos con rebote:** `toast._enter` con `spring` (desde x+90, y+14; 620 ms).
+8. **Menús suaves:** `MenuFx` (filtro de eventos en `QMenu` Show: opacidad 0→1 y 8 px de deslizamiento en 170 ms); `install_menu_fx(app)` al arrancar.
+9. **Licencia activada:** `motion.celebrate()` (confeti 1,6 s + `success_burst`) y el diálogo se acepta a los 1,7 s.
+10. **Recientes en cascada:** `HistoryDialog.showEvent` → `_cascade` (`RowCascade` sobre el viewport de la tabla).
+
+Selftest: nuevo bloque «✓ v7.1: motion graphics …» que crea cada capa, la pinta en t 0/0,2/0,5 y la cierra. Coste medido ~0,6 ms/fotograma por capa.
+
+Pruebas: `tests/test_v71_motion.py` (12) → suite completa **564 passed, 1 skipped**; selftests plus/basic/demo (modo compilado) OK. Manual: párrafo de animaciones ampliado. Capturas de las animaciones entregadas al usuario.
