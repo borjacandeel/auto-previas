@@ -423,6 +423,17 @@ def test_autoguardado_lo_devuelve_todo_sin_analizar(monkeypatch, tmp_path):
     w.close(); w2.close()
 
 
+def _borrar(f, secs=15.0):
+    """Windows no deja borrar un archivo abierto: la onda y el vúmetro aún pueden estar leyéndolo en segundo plano."""
+    def _ya():
+        try:
+            f.unlink(missing_ok=True)
+        except PermissionError:
+            return False
+        return True
+    assert _pump(_ya, secs)
+
+
 def test_si_el_audio_ha_cambiado_se_analiza_otra_vez(monkeypatch, tmp_path):
     from src import autosave
     w, f = _ventana(monkeypatch, tmp_path)
@@ -431,7 +442,7 @@ def test_si_el_audio_ha_cambiado_se_analiza_otra_vez(monkeypatch, tmp_path):
     pedidos = []
     monkeypatch.setattr(w, "_load_file", pedidos.append)
     assert w.resume_autosave() and pedidos == [str(f)] and w._pending_project["settings"]["cuts"]
-    f.unlink()
+    _borrar(f)
     assert autosave.load() is None and not w.resume_autosave()
     w._pending_project = None
     w.close()
