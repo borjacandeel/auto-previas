@@ -2610,3 +2610,5 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 
 ### Pruebas
 `tests/test_v72_features.py` (35). Suite completa en 4 trozos en paralelo: **598 passed, 2 skipped**. Selftest «como binario» en plus, basic y demo OK (bloque 7.2 nuevo). El icono de Dock/barra de tareas solo se puede probar de verdad en Mac/Windows (el CI ejecuta la llamada real; ver cómo queda es cosa del usuario).
+
+**Publicada:** run 121 (~55 min), Release v7.2.0 con 15 archivos (DMG 219 MB, Setup 157 MB, SHA256SUMS, 2 PDF); selftest 7.2 OK en los 6 binarios. El run 120 falló en Windows por un test que borraba un audio aún abierto (`WinError 32`): corregido el test (no era un fallo de la app) y relanzado.
