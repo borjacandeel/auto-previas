@@ -53,3 +53,10 @@
 - Si hay procesos viejos de `hyperframes render`/`ffmpeg`, matarlos por PID antes de relanzar.
 - Skills de referencia que pasó el usuario (awesome-claude-video-skills): HyperFrames es lo que ya usa el kit; ideas útiles de otros: zoom que sigue al clic (cursorcam), cortes sincronizados con la música (product-launch-motion).
 - El AAC no debe pasar de -1 dBFS: el kit normaliza el pico a 0,70 (si no, el render falla al final con «AAC true peak remained above -1 dBFS»).
+
+## 7. Estilo 3D con la skill `radical-video` (desde el vídeo n08, 2026-12-23)
+- Código y pasos en `marketing/videos/radical/README.md`. 160 BPM a 120 fps = 45 fotogramas por tiempo: **cada corte, clic y golpe cae en el bombo**.
+- La app se ve en placas de cristal 3D con **capturas reales animadas**; los rótulos van arriba, por encima del brillo, con velo oscuro detrás (nunca texto sobre la cabecera de la app).
+- Movimiento de cámara con velocidad continua (`camino()`, Hermite monótono): nada de parar y arrancar en cada clave.
+- En vertical, lo ancho se apila: los 3 cortes van en 3 renglones, no uno al lado del otro.
+- Orden de trabajo: fotos sueltas de cada escena → animática pequeña (360 px, 30 fps, 1 min) → render final por trozos → `verificar.py`.

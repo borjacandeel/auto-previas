@@ -2612,3 +2612,14 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 `tests/test_v72_features.py` (35). Suite completa en 4 trozos en paralelo: **598 passed, 2 skipped**. Selftest «como binario» en plus, basic y demo OK (bloque 7.2 nuevo). El icono de Dock/barra de tareas solo se puede probar de verdad en Mac/Windows (el CI ejecuta la llamada real; ver cómo queda es cosa del usuario).
 
 **Publicada:** run 121 (~55 min), Release v7.2.0 con 15 archivos (DMG 219 MB, Setup 157 MB, SHA256SUMS, 2 PDF); selftest 7.2 OK en los 6 binarios. El run 120 falló en Windows por un test que borraba un audio aún abierto (`WinError 32`): corregido el test (no era un fallo de la app) y relanzado.
+
+## Sesión 99 — Vídeo n08 de la Demo en 3D con la skill `radical-video` (2026-12-23)
+**Pedido:** rehacer el último vídeo de AutoPrevias Demo (n07) con la skill que se usó en Codex (`radical-video`), «mejorado x10», **sin voz todavía**, 2K a 120 fps. No cambia la app (sigue la v7.2.0).
+
+- **Todo en `marketing/videos/radical/`** (README con los pasos). Resultado: `marketing/videos/out/n08_demo_radical_2k120.mp4` (1440×2560, 120 fps, 42 s; no se sube al repo).
+- **Ritmo:** 160 BPM = 45 fotogramas exactos por tiempo; cortes, clics y golpes caen en el bombo.
+- **Planos de la skill:** ignición del emblema (0-3 s), túnel de ondas (13,5-15 s) y cierre (37,5-42 s), con rótulos propios encima.
+- **Motor propio** (`motor.py`, ModernGL sin GPU) con la dirección visual de la skill: la app se monta por módulos, ficha que se arrastra y se suelta, macro del análisis con % real, onda 3D de la que salen los 3 cortes, duraciones, «un clic… lista», «7 DÍAS GRATIS» extruido y tarjetas Basic/Plus.
+- **Capturas reales animadas** de la Demo v7.2 (`capturas.py`, reloj virtual a 1/120 s).
+- **Música y efectos por código** (`musica.py`), en pistas separadas para añadir la voz (ElevenLabs) sin volver a renderizar la imagen.
+- **Aprendido:** el tema sintético de los manuales (tonos planos, 2:30) hace que la app encuentre drops de ~5 s y «2 min» solo llegue a 1:02-1:05; con un tema con drops largos (`tema.py`) da 1:58. Para capturas de duración usar `tema.py`. Límite real de la app a tener en cuenta: si TODOS los drops detectados son muy cortos, la plantilla de 2 min se queda corta (en la Demo no está «Ajustar»). No se ha tocado.
