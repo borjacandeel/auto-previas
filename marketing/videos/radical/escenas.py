@@ -164,7 +164,8 @@ class Pelicula:
         return self.m.termina(halo=.10, vin=0., umb=.9)
 
     def e_tunel(self, t):
-        self.plano(t, "tunel", 13.5); PAL = (("INTRO", 13.5, 13.875, 0.), ("SUBIDA", 13.875, 14.25, 0.), ("DROP", 14.25, 14.82, 0.))
+        self.plano(t, "tunel", 13.5 if t < 14.988 else 13.5 + 1 / 120)              # el último fotograma del plano pierde el destello: se sostiene el anterior
+        PAL = (("INTRO", 13.5, 13.875, 0.), ("SUBIDA", 13.875, 14.25, 0.), ("DROP", 14.25, 14.82, 0.))
         for tx, a, b, ro in PAL:
             if not a <= t < b + .10: continue
             u = (t - a) / (b - a); e = .16 + .84 * expo(cl((t - a) / .16)) + .10 * u + (3.2 * in3(cl((t - b + .10) / .20))); al = cl((t - a) / .04) * (1 - cl((t - b + .02) / .10)); r = self.rot(tx, 330 if tx != "DROP" else 430)
@@ -332,7 +333,7 @@ class Pelicula:
             self.clic(M, t, tc, bx, by, .20); K = [(25.5, (.33, -.33)), (26.15, (bx + .03, by - .004)), (26.6, (bx + .03, by - .004))]; self.raton(M, *camino(t, K), .070, .010, (tc,), t)
         else:
             H = 1130; h = H / 980; X, Y = self.loc(490, 491, H); d = t - tf; gol = math.exp(-d * 5)
-            C = [(27.0, (0., .12, .66, -10., 5., 4.)), (27.7, (0., .36, 1.22, -8., 5., 0.)), (28.5, (.02, .30, .94, 9., 2., 0.)), (29.4, (-.02, .292, .90, -5., 1., 0.)), (29.7, (0., .28, .88, -3., 0., 0.)), (30.0, (0., .15, .60, 0., 0., 0.))]
+            C = [(27.0, (0., .12, .66, -10., 5., 4.)), (27.7, (0., .36, 1.22, -8., 5., 0.)), (28.5, (0., .335, 1.09, 7., 2., 0.)), (29.4, (0., .325, 1.05, -4., 1., 0.)), (29.7, (0., .315, 1.04, -3., 0., 0.)), (30.0, (0., .15, .60, 0., 0., 0.))]
             x, y, an, yaw, pit, gi = camino(t, C); self.cam(t, (x, y, 0), an, yaw, pit, gi); m.empieza(t, pot=1.05 + .4 * q + gol, hor=-.29); M = I4()
             m.placa(m.secuencia(CAP / "lista", d * 120, 360), M, 1., h, pot=1.1 + .4 * q + gol, barr=-1.2 + d * 1.0, foco=(X, Y, .34, .30 * gol + .05 * q), suelo=-.80, g=.045)
             self.marco(M, *self.loc(490, 491, H), 902 / 980, 188 / 980, .40 + .35 * q + .8 * gol, .010); self.clic(M, t, tf, X, Y, .50, .006)

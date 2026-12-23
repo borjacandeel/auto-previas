@@ -21,4 +21,5 @@
 5. `python escenas.py $T foto 4.2,18.9,24.8 prueba.png 540` y mirar SIEMPRE todas las escenas; animática: `clip 0 42 a.mp4 360 30`.
 6. `bash render.sh $T <python> <skill>/scripts <salida.mp4>` (≈40 min con 4 núcleos sin GPU; si se corta, sigue por donde iba).
 
-**Con voz:** mezclar `musica.wav` + `efectos.wav` bajando la música bajo la locución y volver a pasar solo `montar.py` (la imagen no cambia).
+**Con voz:** mezclar `musica.wav` + `efectos.wav` bajando la música bajo la locución y repetir `render.sh` con esa mezcla como `audio/mezcla.wav` (los trozos ya hechos se saltan y la imagen no cambia; `montaje.mp4` se reaprovecha si dura lo mismo).
+El pico real que enseña al final debe quedar por debajo de −1 dBFS.

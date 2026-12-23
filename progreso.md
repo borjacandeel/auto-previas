@@ -2623,3 +2623,7 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 - **Capturas reales animadas** de la Demo v7.2 (`capturas.py`, reloj virtual a 1/120 s).
 - **Música y efectos por código** (`musica.py`), en pistas separadas para añadir la voz (ElevenLabs) sin volver a renderizar la imagen.
 - **Aprendido:** el tema sintético de los manuales (tonos planos, 2:30) hace que la app encuentre drops de ~5 s y «2 min» solo llegue a 1:02-1:05; con un tema con drops largos (`tema.py`) da 1:58. Para capturas de duración usar `tema.py`. Límite real de la app a tener en cuenta: si TODOS los drops detectados son muy cortos, la plantilla de 2 min se queda corta (en la Demo no está «Ajustar»). No se ha tocado.
+- **Entregado al usuario (2026-12-23):** 124 MiB, H.264 + AAC 320 kb/s, −12 LUFS, pico real −1,6 dBFS; `verificar.py` OK (5040/5040 fotogramas distintos, 0 repeticiones, audio y vídeo desde cero, desfase 0 ms).
+- **Aprendido (audio):** `montar.py` codifica a 256 kb/s y los golpes pasaban de 0 dBFS (+3,2 dB de pico real); `render.sh` vuelve a poner el audio a 320 kb/s y −1 dB sin tocar la imagen y muestra el pico. **Mirar siempre el pico del MP4 final, no el del WAV.**
+- **Aprendido (imagen):** el último fotograma del plano del túnel pierde el destello (se sostiene el anterior) y los paneles de la app no deben pasar del ancho del cuadro mientras se lee su título (ancho de cámara ≥ 1,04).
+- **Pendiente:** voz con ElevenLabs cuando el usuario la pida; decidir si la skill `radical-video` se guarda en el repo (es público).
