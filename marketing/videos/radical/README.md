@@ -9,6 +9,7 @@
 | `capturas.py` | La app **real** (Demo), animada con reloj virtual a 1/120 s: arrastre, análisis con %, duraciones, previa sonando |
 | `sonidos.py` | Instrumentos y mezcla que usa `musica.py` (bombo, bajo, golpes, barridos…) |
 | `musica.py` | Hard techno sintetizado + efectos → `mezcla.wav`, `musica.wav`, `efectos.wav`, `golpes.json` |
+| `medir_tema.py` | Mide un tema: segundos por pulso (`P`), primer pulso (`CERO`) y energía de cada pulso, para elegir las frases |
 | `con_tema.py` | Versión con voz y un tema propio: monta el tema, coloca la locución y aparta la música al hablar |
 | `retempo.py` | Lleva el vídeo ya montado al tempo de ese tema sin volver a renderizar |
 | `motor.py` | Motor 3D (ModernGL): placas de cristal, onda de barras, chispas, profundidad de campo, halo, rótulos por letra |
@@ -25,7 +26,8 @@
 6. `bash render.sh $T <python> <skill>/scripts <salida.mp4>` (≈40 min con 4 núcleos sin GPU; si se corta, sigue por donde iba).
 
 ## Versión con voz y tema propio (la entregada: 38,94 s)
-El tema NO se estira: es la imagen la que se adapta a su tempo. Ni el tema ni la voz se suben al repositorio.
+**Es la receta aprobada por el usuario para todos los vídeos** (`REGLAS-DE-ORO.md` §0). El tema NO se estira: es la imagen la que se adapta a su tempo. Ni el tema ni la voz se suben al repositorio.
+0. Tema nuevo: `python medir_tema.py <tema.wav>` y copiar `P` y `CERO` en `con_tema.py`; elegir `MONTAJE` con la tabla (drops en las escenas fuertes, respiro en el análisis) y poner el mismo `P` en `retempo.py`. Con voz nueva, medir sus silencios y ajustar `FRASES`.
 1. `python musica.py $T/audio_fx sin_tonos` (efectos sin notas, para que no choquen con el tema).
 2. `python con_tema.py $T <tema.wav 48 kHz estéreo> <voz.wav 48 kHz mono>` → `$T/audio/con_voz.wav`. Arriba del archivo están el tempo medido, el montaje por pulsos y los tiempos de cada frase dentro de la toma.
 3. `python retempo.py $T/montaje.mp4 .34768 $T/imagen.mp4` (≈2 min).

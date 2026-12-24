@@ -3,6 +3,21 @@
 > **Leer SIEMPRE antes de producir cualquier vídeo.** Recoge todo lo que el usuario ha pedido y lo que se ha aprendido.
 > Kit: `marketing/videos/kit/` · specs: `marketing/videos/specs/` · salida: `marketing/videos/out/`.
 
+## 0. RECETA APROBADA — hacerlo SIEMPRE así (decisión del usuario, 2026-12-24)
+> «está de puta madre, memorízalo para hacerlo así siempre», sobre el vídeo n08 con voz y su tema. **Manda sobre lo que diga cualquier apartado de más abajo.**
+
+1. **Formato:** vertical 9:16, **1440×2560 a 120 fps**, 35-45 s, H.264 + AAC 320 kb/s.
+2. **Imagen:** estilo 3D de la skill `radical-video` (§7): emblema que se enciende, app en placas de cristal con **capturas reales animadas**, túnel, onda 3D, rótulos grandes en blanco y rojo, tarjetas Basic/Plus y cierre con Payhip.
+3. **Música:** un **tema newstyle animado del usuario** (pedírselo si no lo ha dado; sin tema, componerlo con `sonidos.py`). **Nunca se estira ni se cambia de tono:** se mide con `medir_tema.py`, se monta por frases y **es la imagen la que se adapta a su tempo** (`retempo.py`). Cada corte y golpe cae en el bombo.
+4. **Voz:** castellano de España con **ElevenLabs** (conector de la cuenta del usuario, sin clave): voz **«Manu Arias/Gordillo – Español Viral»** (`cfU714yVeokYQrpdyev5`), modelo `eleven_v4`, tono `[excited]`, frases cortas separadas con `[pause]`. Una sola toma, cortada por frases y colocada en su escena.
+5. **Mezcla:** la voz siempre se entiende: medios de la música −7,5 dB al hablar, el bombo casi no baja, efectos sin notas (`sin_tonos`) para no chocar con el tema. Final a −12 LUFS y pico real por debajo de −1 dBFS.
+6. **Comprobar antes de entregar:** `verificar.py`, hoja de fotogramas de todas las escenas, bombo de la música sobre el golpe de la imagen, frases sin pisarse y pico del MP4 final.
+7. **Entrega:** solo el MP4 con `SendUserFile`, sin avisos de progreso y en ultracorto. El tema, la voz y los MP4 no se suben al repo.
+8. **Licencia:** con el plan gratis de ElevenLabs la voz no se puede usar comercialmente (recordarlo una vez por vídeo, sin insistir).
+
+Pasos y órdenes: `marketing/videos/radical/README.md`. Guion de voz de referencia (n08), con las marcas que funcionaron:
+`[excited] ¿Tu tema, sin previa? ¡Hazla en 30 segundos! ¡Gratis! [pause] Con AutoPrevias Demo, los mejores momentos de tu tema. [pause] Arrastra tu tema… [pause] y lo escucha ENTERO, de principio a fin. [pause] Elige los mejores momentos… [pause] ¡y los une en tu previa! [pause] Tú eliges cuánto dura: de 15 segundos a 2 minutos. [pause] Un clic… [pause] y tu previa, ¡LISTA! [pause] ¡7 días GRATIS, con tus temas! [pause] ¿Te convence? Elige la tuya: Basic… o Plus. [pause] AutoPrevias Demo. Tu previa en 30 segundos. ¡Pruébala gratis!`
+
 ## 1. Objetivo: que el espectador se quede hasta el final
 - **Gancho en los 2-3 primeros segundos** con una pregunta o un dolor directo (ej. «¿Cansado de hacer tus previas a mano?»).
 - **Dolor → giro → solución → prueba → cierre.** Primero se enseña lo pesado del método manual (pasos que se estampan uno tras otro), luego el giro «con AutoPrevias eso ya está hecho» y después lo más importante del programa.
@@ -32,7 +47,7 @@
 - Capturas reales por estado (script de captura con la app: `R._on_waveform_cuts_changed(cortes)`, `R._on_add_cut_clicked()`, `R._waveform._add_fx(tipo, t)`): `p_cut_0/1/2` (cortes: original → borde estirado → «+ Corte») y `p_fx_1/2` (+ Flanger, + Filter Sweep). Guardarlas en `docs/manual/_work/plus/`.
 - Coordenadas útiles (px de la captura 2240 de ancho, Estudio): fila de efectos y≈809 (Flanger x≈419, Filter Sweep ↗ x≈587), bloques de efecto sobre la onda y≈747, onda y 444–774, botón «+ Corte» (1408, 317), ⚙ (1716, 71).
 
-## 4. Voz y música
+## 4. Voz y música (vídeos antiguos del kit; los nuevos siguen el §0)
 - **El vídeo 3 («Todo en un clic») lleva VOZ** (Álvaro); los vídeos 1 y 2 van SIN voz (decisión del usuario, 2026-10-21).
 - Por defecto SIN voz (con voz salen más largos), salvo el vídeo 3. Voces si se usan: Álvaro / Ximena (`edge:es-ES-…Neural`), castellano de España.
 - Música sintetizada a 128 BPM del kit; efectos sincronizados con las escenas.

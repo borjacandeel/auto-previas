@@ -2636,4 +2636,12 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 - **Voz:** ElevenLabs por **conector** (inicio de sesión con la cuenta, sin clave API), modelo `eleven_v4`, voz «Manu Arias/Gordillo – Español Viral» (`cfU714yVeokYQrpdyev5`). Una toma de 33,6 s (536 créditos) cortada en 22 frases, colocadas por escena; se omitió «los mejores momentos de tu tema» (no cabía y la escena 5 ya lo dice). Música −7,5 dB en medios al hablar, el bombo casi no baja.
 - **OJO, licencia:** la cuenta está en el **plan gratis de ElevenLabs: sin uso comercial** y con atribución obligatoria. Para publicar el vídeo como anuncio hace falta un plan de pago y **volver a generar la voz** con ese plan (lo generado en gratis no gana la licencia después).
 - **Aprendido:** `elevenlabsusercontent.com` está bloqueado en este entorno; el mismo audio se descarga del enlace `storage.googleapis.com` que da el propio conector. El secreto de red «ElevenLabs» del entorno no sirve (401) y el usuario puede borrarlo.
-- **Pendiente:** que el usuario escuche la voz; decidir plan de ElevenLabs; plantilla de 2 min con drops cortos (sin respuesta); guardar o no la skill `radical-video`.
+- **Pendiente:** decidir plan de ElevenLabs; plantilla de 2 min con drops cortos (sin respuesta); guardar o no la skill `radical-video`.
+
+## Sesión 101 — Receta de vídeo aprobada (2026-12-24)
+**Pedido:** «está de puta madre, memorízalo para hacerlo así siempre» (vídeo n08 con voz y su tema newstyle).
+
+- Receta fija en `marketing/videos/REGLAS-DE-ORO.md` §0 (formato, imagen, música, voz, mezcla, comprobaciones, entrega) y en `CLAUDE.md` §6; pasos en `marketing/videos/radical/README.md`.
+- **`medir_tema.py` nuevo:** saca `P` y `CERO` de cualquier tema en ~3 s. Probado con el tema del usuario (0,34768 / 0,026; a mano salió 0,0277), un recorte suyo y las dos músicas sintéticas (0,375 / 0): error máximo 2 ms, un cuarto de fotograma.
+- **Voz aprobada por el usuario:** ya no está pendiente.
+- **Falta para poder repetirlo en una sesión nueva:** la skill `radical-video` (planos de ignición, túnel y cierre, `montar.py`, `verificar.py`) NO está en el repo; hay que volver a pedir el zip al usuario o guardarla en `skills/` si dice que sí (el repo es público).
