@@ -2626,7 +2626,7 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 - **Entregado al usuario (2026-12-23):** 124 MiB, H.264 + AAC 320 kb/s, −12 LUFS, pico real −1,6 dBFS; `verificar.py` OK (5040/5040 fotogramas distintos, 0 repeticiones, audio y vídeo desde cero, desfase 0 ms).
 - **Aprendido (audio):** `montar.py` codifica a 256 kb/s y los golpes pasaban de 0 dBFS (+3,2 dB de pico real); `render.sh` vuelve a poner el audio a 320 kb/s y −1 dB sin tocar la imagen y muestra el pico. **Mirar siempre el pico del MP4 final, no el del WAV.**
 - **Aprendido (imagen):** el último fotograma del plano del túnel pierde el destello (se sostiene el anterior) y los paneles de la app no deben pasar del ancho del cuadro mientras se lee su título (ancho de cámara ≥ 1,04).
-- **Pendiente:** decidir si la skill `radical-video` se guarda en el repo (es público).
+- Skill guardada en `skills/radical-video/` (sesión 102).
 
 ## Sesión 100 — n08 con voz y tema newstyle del usuario (2026-12-23)
 **Pedido:** voz en castellano con su cuenta de ElevenLabs y un tema newstyle más animado; mandó un MP3 suyo (52,9 s).
@@ -2636,7 +2636,7 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 - **Voz:** ElevenLabs por **conector** (inicio de sesión con la cuenta, sin clave API), modelo `eleven_v4`, voz «Manu Arias/Gordillo – Español Viral» (`cfU714yVeokYQrpdyev5`). Una toma de 33,6 s (536 créditos) cortada en 22 frases, colocadas por escena; se omitió «los mejores momentos de tu tema» (no cabía y la escena 5 ya lo dice). Música −7,5 dB en medios al hablar, el bombo casi no baja.
 - **OJO, licencia:** la cuenta está en el **plan gratis de ElevenLabs: sin uso comercial** y con atribución obligatoria. Para publicar el vídeo como anuncio hace falta un plan de pago y **volver a generar la voz** con ese plan (lo generado en gratis no gana la licencia después).
 - **Aprendido:** `elevenlabsusercontent.com` está bloqueado en este entorno; el mismo audio se descarga del enlace `storage.googleapis.com` que da el propio conector. El secreto de red «ElevenLabs» del entorno no sirve (401) y el usuario puede borrarlo.
-- **Pendiente:** decidir plan de ElevenLabs; plantilla de 2 min con drops cortos (sin respuesta); guardar o no la skill `radical-video`.
+- **Pendiente:** decidir plan de ElevenLabs; plantilla de 2 min con drops cortos (sin respuesta).
 
 ## Sesión 101 — Receta de vídeo aprobada (2026-12-24)
 **Pedido:** «está de puta madre, memorízalo para hacerlo así siempre» (vídeo n08 con voz y su tema newstyle).
@@ -2644,4 +2644,12 @@ Auditoría automática (script en el scratchpad): recorre todos los widgets visi
 - Receta fija en `marketing/videos/REGLAS-DE-ORO.md` §0 (formato, imagen, música, voz, mezcla, comprobaciones, entrega) y en `CLAUDE.md` §6; pasos en `marketing/videos/radical/README.md`.
 - **`medir_tema.py` nuevo:** saca `P` y `CERO` de cualquier tema en ~3 s. Probado con el tema del usuario (0,34768 / 0,026; a mano salió 0,0277), un recorte suyo y las dos músicas sintéticas (0,375 / 0): error máximo 2 ms, un cuarto de fotograma.
 - **Voz aprobada por el usuario:** ya no está pendiente.
-- **Falta para poder repetirlo en una sesión nueva:** la skill `radical-video` (planos de ignición, túnel y cierre, `montar.py`, `verificar.py`) NO está en el repo; hay que volver a pedir el zip al usuario o guardarla en `skills/` si dice que sí (el repo es público).
+
+## Sesión 102 — Skill `radical-video` guardada en el repo (2026-12-24)
+**Pedido:** «Guarda la skill» (sabiendo que el repo es público).
+
+- Está en `skills/radical-video/` (SKILL.md, guías y scripts de ignición, túnel, cierre, panel, montar, verificar y ritmo). Revisada antes de subirla: sin claves, correos ni rutas personales.
+- **Cambios sobre el zip:** el túnel admite 120 fps y 1440×2560; apartado «AutoPrevias: receta aprobada» en SKILL.md; órdenes exactas de los 3 planos en `marketing/videos/radical/README.md`.
+- **Lámina de ejemplo cambiada:** la original enseñaba otro producto del usuario con su enlace y ponía «para consulta interna», así que NO se subió; en su lugar van 12 fotogramas del n08. Sigue en el zip del usuario.
+- **Fallo corregido:** al cambiar de máquina, la caché de sombreadores de Mesa (`~/.cache/mesa_shader_cache`) cerraba de golpe los scripts 3D («Illegal instruction», código 132). `ignicion.py`, `panel.py` y `motor.py` la desactivan (`MESA_SHADER_CACHE_DISABLE`).
+- **Pruebas:** los 7 scripts arrancan desde su sitio nuevo; túnel, cierre, panel, ignición y dos escenas del n08 renderizados en pequeño sin errores.

@@ -20,10 +20,14 @@
 1. Entorno: Python con `numpy scipy opencv-python-headless moderngl pillow fonttools brotli soundfile numba pedalboard`; `T=<carpeta de trabajo>`.
 2. `python preparar.py $T <saira-latin-standard-italic.woff2>` y `python musica.py $T/audio` (crear antes `$T/audio`).
 3. `for m in estado arrastre analisis duracion lista; do python capturas.py $T/cap $m & done; wait` (Python con PySide6).
-4. Planos de la skill en `$T/planos/`: `ignicion.mp4` (3 s), `tunel.mp4` (`--start 13.5 --duration 1.5`) y `cierre.mp4` (4,5 s), a 120 fps y 1440×2560.
-   `tunel.py` solo admite 30/60 fps y no lista 1440×2560: usar una copia con `choices=[30, 60, 120]` y el tamaño añadido (el motor ya lo soporta).
+4. Planos de la skill (`K=skills/radical-video/scripts`), a 120 fps y 1440×2560, desde la raíz del repositorio (crear antes `$T/planos`):
+   ```bash
+   python $K/ignicion/ignicion.py $T/marca.png $T/planos/ignicion.mp4 --bpm 160 --fps 120 --size 1440x2560
+   python $K/tunel/tunel.py $T/audio/mezcla.wav $T/planos/tunel.mp4 --start 13.5 --duration 1.5 --bpm 160 --fps 120 --size 1440x2560 --samples 56
+   python $K/cierre/cierre.py $T/marca.png $T/planos/cierre.mp4 --font $T/fonts/T900n.ttf --body-font $T/fonts/Inter-SemiBold.otf --top "AUTOPREVIAS" --bottom "DEMO" --platform "MACOS · WINDOWS" --cta "PRUÉBALA GRATIS 7 DÍAS" --url "payhip.com/RADICALRECVLC" --duration 4.5 --fps 120 --size 1440x2560
+   ```
 5. `python escenas.py $T foto 4.2,18.9,24.8 prueba.png 540` y mirar SIEMPRE todas las escenas; animática: `clip 0 42 a.mp4 360 30`.
-6. `bash render.sh $T <python> <skill>/scripts <salida.mp4>` (≈40 min con 4 núcleos sin GPU; si se corta, sigue por donde iba).
+6. `bash render.sh $T <python> <raíz del repositorio>/skills/radical-video/scripts <salida.mp4>` (≈40 min con 4 núcleos sin GPU; si se corta, sigue por donde iba).
 
 ## Versión con voz y tema propio (la entregada: 38,94 s)
 **Es la receta aprobada por el usuario para todos los vídeos** (`REGLAS-DE-ORO.md` §0). El tema NO se estira: es la imagen la que se adapta a su tempo. Ni el tema ni la voz se suben al repositorio.

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Radical Video"
+  short_description: "Promos 4K a 60 fps al ritmo de tu música"
+  brand_color: "#E60D32"
+  default_prompt: "Usa $radical-video para crear una promo vertical 4K a 60 fps como RADICAL KRICKER con mi logo, mi producto y mi audio. Sincroniza las luces con la música y entrega un MP4 verificado."
+policy:
+  allow_implicit_invocation: true

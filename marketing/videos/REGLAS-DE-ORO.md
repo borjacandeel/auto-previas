@@ -7,7 +7,7 @@
 > «está de puta madre, memorízalo para hacerlo así siempre», sobre el vídeo n08 con voz y su tema. **Manda sobre lo que diga cualquier apartado de más abajo.**
 
 1. **Formato:** vertical 9:16, **1440×2560 a 120 fps**, 35-45 s, H.264 + AAC 320 kb/s.
-2. **Imagen:** estilo 3D de la skill `radical-video` (§7): emblema que se enciende, app en placas de cristal con **capturas reales animadas**, túnel, onda 3D, rótulos grandes en blanco y rojo, tarjetas Basic/Plus y cierre con Payhip.
+2. **Imagen:** estilo 3D de la skill `radical-video` (`skills/radical-video/`, §7): emblema que se enciende, app en placas de cristal con **capturas reales animadas**, túnel, onda 3D, rótulos grandes en blanco y rojo, tarjetas Basic/Plus y cierre con Payhip.
 3. **Música:** un **tema newstyle animado del usuario** (pedírselo si no lo ha dado; sin tema, componerlo con `sonidos.py`). **Nunca se estira ni se cambia de tono:** se mide con `medir_tema.py`, se monta por frases y **es la imagen la que se adapta a su tempo** (`retempo.py`). Cada corte y golpe cae en el bombo.
 4. **Voz:** castellano de España con **ElevenLabs** (conector de la cuenta del usuario, sin clave): voz **«Manu Arias/Gordillo – Español Viral»** (`cfU714yVeokYQrpdyev5`), modelo `eleven_v4`, tono `[excited]`, frases cortas separadas con `[pause]`. Una sola toma, cortada por frases y colocada en su escena.
 5. **Mezcla:** la voz siempre se entiende: medios de la música −7,5 dB al hablar, el bombo casi no baja, efectos sin notas (`sin_tonos`) para no chocar con el tema. Final a −12 LUFS y pico real por debajo de −1 dBFS.

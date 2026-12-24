@@ -5,7 +5,9 @@ Sigue la dirección visual de la skill radical-video (negros profundos, bordes r
 """
 from __future__ import annotations
 import math
+import os
 from pathlib import Path
+os.environ.setdefault("MESA_SHADER_CACHE_DISABLE", "true")   # la caché de otra máquina (otro procesador) cierra el programa de golpe
 import cv2
 import moderngl as mg
 import numpy as np
